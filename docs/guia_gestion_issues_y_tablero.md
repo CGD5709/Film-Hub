@@ -10,7 +10,7 @@ Esta guía establece las normas operativas únicas del equipo para crear, etique
 
 ## 1. Tipos de Issue, Plantillas y Sub-issues
 
-En GitHub está desactivada la creación de issues en blanco (`blank_issues_enabled: false`). Toda issue nueva debe abrirse usando obligatoriamente una de las tres plantillas ubicadas en [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/):
+En GitHub está desactivada la creación de issues en blanco. Toda issue nueva debe abrirse usando obligatoriamente una de las tres plantillas ubicadas en [`.github/ISSUE_TEMPLATE/`](../.github/ISSUE_TEMPLATE/):
 
 | Tipo de trabajo | Plantilla | Prefijo obligatorio del título |
 | :--- | :--- | :--- |
@@ -61,11 +61,11 @@ Para ordenar las tareas pendientes en el tablero, el equipo evalúa cuatro crite
 * **En Revisión:** Código terminado, CI Nivel 1 en verde y entregado al revisor pre-merge asignado.
 * **Hecho:** Integrado en `trunk` con `git merge --no-ff`, CI Nivel 2 en verde, rama efímera eliminada e issue cerrada.
 
-### 3.2. Regla de `Assignee` y Cierre Justificado (Cap. 5.2.3)
+### 3.2. Regla de `Assignee` y Cierre Justificado 
 * **Responsable único:** Ninguna issue en `En Progreso`, `Bloqueada` o `En Revisión` puede permanecer sin `Assignee`.
 * **Cierre sin cambios de código:** Si una issue se cierra por estar duplicada, no ser reproducible o quedar descartada, es obligatorio dejar un comentario final justificando el motivo exacto (y referenciando la issue duplicada si aplica) antes de cerrarla.
 
-### 3.3. Trazabilidad Bidireccional (Cap. 5.2.5)
+### 3.3. Trazabilidad Bidireccional 
 Todo cambio en el repositorio debe poder rastrearse de principio a fin mediante la cadena:
 
 ```text
@@ -132,7 +132,7 @@ Integrado en `trunk` mediante merge `--no-ff` tras aprobación de @<revisor> y c
 
 ---
 
-## 5. Reglas Operativas de Git en Local (Práctica 2 y Cap. 3 EGC)
+## 5. Reglas Operativas de Git en Local
 
 1. **Identidad Git única y coherente:** Cada integrante debe configurar en su entorno local el mismo `user.name` y `user.email` vinculados a su cuenta de GitHub:
    ```bash
