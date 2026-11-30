@@ -1,0 +1,36 @@
+name: Branch Name Checker
+
+on:
+  push:
+    branches:
+      - '**'
+
+jobs:
+  check-branch-name:
+    name: Validate Branch Name (EGCFlow)
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Validate branch name against EGCFlow convention
+        shell: bash
+        run: |
+          BRANCH="${GITHUB_REF_NAME}"
+          REGEX='^(main|trunk|feature/WI-[0-9]+-[a-z0-9-]+|bugfix/issue-[0-9]+-[a-z0-9-]+|(chore|docs|ci|test)/[a-z0-9-]+|hotfix/[0-9]+\.[0-9]+\.[0-9]+-[a-z0-9-]+)$'
+
+          if [[ "$BRANCH" =~ $REGEX ]]; then
+            echo "OK: La rama '$BRANCH' cumple la convencion de nombres de EGCFlow."
+            exit 0
+          else
+            echo "ERROR: La rama '$BRANCH' no cumple la convencion de nombres de EGCFlow."
+            echo "Patrones validos:"
+            echo "  - main"
+            echo "  - trunk"
+            echo "  - feature/WI-<id>-<resumen-kebab-case>"
+            echo "  - bugfix/issue-<id>-<resumen-kebab-case>"
+            echo "  - chore/<resumen-kebab-case>"
+            echo "  - docs/<resumen-kebab-case>"
+            echo "  - ci/<resumen-kebab-case>"
+            echo "  - test/<resumen-kebab-case>"
+            echo "  - hotfix/<X.Y.Z>-<resumen-kebab-case>"
+            exit 1
+          fi
