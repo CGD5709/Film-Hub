@@ -3,7 +3,7 @@ name: CI Full
 on:
   push:
     branches:
-      - develop
+      - trunk
       - main
   workflow_dispatch:
 

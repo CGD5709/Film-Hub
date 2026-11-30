@@ -17,10 +17,12 @@ jobs:
       - name: Validate non-merge commit messages
         shell: bash
         run: |
+          git fetch origin trunk >/dev/null 2>&1 || true
+
           BEFORE="${{ github.event.before }}"
           if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            if git rev-parse --verify origin/develop >/dev/null 2>&1; then
-              RANGE="origin/develop..${{ github.sha }}"
+            if git rev-parse --verify origin/trunk >/dev/null 2>&1; then
+              RANGE="origin/trunk..${{ github.sha }}"
             else
               RANGE="-n 1 ${{ github.sha }}"
             fi
@@ -34,7 +36,7 @@ jobs:
             exit 0
           fi
 
-          REGEX='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+'
+          REGEX='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+ \(#[0-9]+\)$'
           FAILED=0
           while IFS='|' read -r HASH MSG; do
             if ! [[ "$MSG" =~ $REGEX ]]; then
