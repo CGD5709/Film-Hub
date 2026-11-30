@@ -50,4 +50,4 @@ jobs:
           pip install -e ./rosemary
 
       - name: Run Tests with Coverage
-        run: pytest -m "not e2e" --cov=app --cov-report=term-missing --cov-fail-under=70
+        run: pytest -m "not e2e" --cov=app --cov-report=term-missing --cov-fail-under=80
