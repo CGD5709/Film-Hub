@@ -14,7 +14,7 @@
 ## 1. Orden del Día
 - Auditoría integral del repositorio **Film-Hub** frente a los criterios de evaluación del **Seguimiento 3** (*Automatización de pruebas y workflows de CI/CD*).
 - Revisión del estado de los Work Items y de las tareas `T0`-`T10`, estableciendo como **prioridad crítica (P0)** el desbloqueo del despliegue continuo en **Render.com** y la actualización de la rama `main` a fecha `30/11/2026`-`01/12/2026`.
-- Definición formal, justificación de origen y reparto equilibrado con fechas objetivo de las nuevas tareas atómicas no contempladas previamente (`T11`-`T15`).
+- Definición formal, justificación de origen y reparto equilibrado con fechas objetivo de las nuevas tareas atómicas no contempladas previamente (`T11`-`T16`), separando la creación desde cero de los entornos PRE (`T6 / #17`) y PROD (`T16`).
 
 ---
 
@@ -38,19 +38,20 @@
 ## 3. ¿Qué haremos a continuación?
 
 ### Responsabilidad del Despliegue Continuo en Render.com
-- **Ejecución técnica y despliegue (DevOps Lead — Luis Lucena Prieto, `@LuisLucena5`)**: asume la reparación de `CI_full.yml` y `docker/entrypoints/render_entrypoint.sh` (`T11`), el alta y configuración de los servicios **PRE** (`trunk`) y **PROD** (`main`) en Render junto con la base de datos MariaDB externa (`T6 / #17`), la configuración del secreto `RENDER_DEPLOY_HOOK_URL`, la implementación de `_reusable_setup.yml` + `CD_release.yml` + publicación de `v1.0.0` en `main` (`T5`) y la ejecución/aprobación inicial de `CD_render.yml`.
-- **Gobernanza en `Egc-FilmHub` y validación (`@CGD5709`, PM / Owner)**: configura el entorno protegido `production` con revisor obligatorio, completa los Rulesets (`T12`) y valida `T6` (`#17`).
+- **Pipelines CI/CD y Releases (`@LuisLucena5`, DevOps Lead)**: asume la reparación de `CI_full.yml` y `docker/entrypoints/render_entrypoint.sh` (`T11`), la implementación de `_reusable_setup.yml` + `CD_release.yml` + publicación de `v1.0.0` en `main` (`T5`) y la revisión técnica pre-merge de `T16`.
+- **Creación de PRE (`trunk`) (`@adriaradillam`, Frontend / Despliegue PRE)**: asume la creación y configuración desde cero del servicio **PRE** (`trunk`) en Render junto con su base de datos MariaDB PRE independiente y variables de entorno (`T6 / #17`), tras quedar desbloqueado `T11`.
+- **Creación de PROD (`main`), gobernanza en `Egc-FilmHub` y primer CD (`@CGD5709`, PM / Owner)**: asume la creación y configuración desde cero del servicio **PROD** (`main`, con Auto-Deploy desactivado) en Render junto con su BD MariaDB PROD separada, la configuración del entorno protegido `production` en GitHub (revisores obligatorios y secreto `RENDER_DEPLOY_HOOK_URL`) y la ejecución/verificación del primer despliegue con `CD_render.yml` (`T16`), además de `T12` y la revisión de `T6` (`#17`).
 - **Control de calidad (`@jfpaardoo`, QA Lead)**: realiza la revisión pre-merge técnica de `T11` y `T5` y consolida las evidencias finales en `T15`.
 
 ### Cronograma por Hitos y Fechas Objetivo
-- **Hito 1 — `30/11/2026` (Desbloqueo de CI Nivel 2 y PRE en Render)**:
+- **Hito 1 — `30/11/2026` (Desbloqueo de CI Nivel 2 y creación de PRE en Render)**:
   - Integración y cierre inmediato en `trunk` de `#11` (`T1`), `#12` (`T2`), `#13` (`T3`) y `#16` (`T4`).
-  - **T14 (`@jfpaardoo`, revisor `@CGD5709`)**: publicación de esta acta y ampliación del plan maestro (`T11`-`T15`).
+  - **T14 (`@jfpaardoo`, revisor `@CGD5709`)**: publicación de esta acta y ampliación del plan maestro (`T11`-`T16`).
   - **T11 (`@LuisLucena5`, revisor `@jfpaardoo`)**: reparación de `e2e-selenium` en `CI_full.yml`, adaptación de `render_entrypoint.sh` (`${PORT:-80}`) y alineación de `fakenodo` en Render.
-  - **T6 / `#17` (`@LuisLucena5`, revisor `@CGD5709`)**: despliegue operativo del entorno PRE (`trunk`) en Render.
-- **Hito 2 — `01/12/2026` (Producción en Render, Release `v1.0.0` y Cobertura E2E/Carga)**:
+  - **T6 / `#17` (`@adriaradillam`, revisor `@CGD5709`)**: creación desde cero de la BD MariaDB PRE y del servicio web **PRE** (`trunk`) en Render, verificando migraciones y rutas reales.
+- **Hito 2 — `01/12/2026` (Creación de PROD en Render, Release `v1.0.0` y Cobertura E2E/Carga)**:
   - **T5 (`@LuisLucena5`, revisor `@jfpaardoo`)**: workflow reutilizable (`_reusable_setup.yml`), `CD_release.yml` (SBOM con Syft + licencias), sincronización `trunk -> main` y tag/Release `v1.0.0`.
-  - **Cierre de T6 / `#17`**: aprobación manual de `CD_render.yml` en el entorno `production` y verificación en vivo de PROD en Render.
+  - **T16 (`@CGD5709`, revisor `@LuisLucena5`)**: creación desde cero de la BD MariaDB PROD y del servicio web **PROD** (`main`, Auto-Deploy desactivado) en Render, configuración del GitHub Environment `production` (`RENDER_DEPLOY_HOOK_URL` y revisores obligatorios) y aprobación/verificación en vivo de `CD_render.yml`.
   - **T12 (`@CGD5709`, revisor `@LuisLucena5`)**: actualización de URLs a `Egc-FilmHub/Film-Hub`, unificación de identidades/remotos Git y actualización del Ruleset `Protect main`.
   - **T13 (`@adriaradillam`, revisor `@jfpaardoo`)**: pruebas E2E Selenium para `#188` y `#213` y mejora de `app/features/filmdataset/tests/locustfile.py`.
 - **Hito 3 — `02/12/2026` (Cierre Documental y Dossier Seguimiento 3)**:
@@ -60,5 +61,5 @@
 ---
 
 ## 4. Conclusiones
-- La puesta en producción en **Render.com** desde `main` con `CI_full.yml` y `CD_render.yml` en verde constituye el camino crítico entre el `30/11/2026` y el `01/12/2026`, liderado operativamente por el responsable de DevOps (`@LuisLucena5`).
-- Todas las nuevas tareas (`T11`-`T15`) nacen de hallazgos verificables de la auditoría frente a la plantilla del Seguimiento 3 y quedan especificadas con fecha objetivo, responsable, revisor cruzado, rama y criterios de aceptación en `docs/plan_accion_mejoras.md`.
+- La creación desde cero y puesta en producción de los entornos **PRE (`T6 / #17`)** y **PROD (`T16`)** en **Render.com** con `CI_full.yml` y `CD_render.yml` en verde constituye el camino crítico entre el `30/11/2026` y el `01/12/2026`, con responsabilidad repartida de forma equilibrada entre `@LuisLucena5` (`T11`, `T5` y revisión de `T16`), `@adriaradillam` (creación de PRE en `T6 / #17`) y `@CGD5709` (creación de PROD y GitHub Environment `production` en `T16`, `T12` y revisión de `T6`).
+- Todas las nuevas tareas (`T11`-`T16`) nacen de hallazgos verificables de la auditoría frente a la plantilla del Seguimiento 3 y quedan especificadas con fecha objetivo, responsable, revisor cruzado, rama y criterios de aceptación en `docs/plan_accion_mejoras.md`.

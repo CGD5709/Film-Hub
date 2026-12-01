@@ -617,9 +617,9 @@ Si el equipo decide compactar los commits previos al fork (`EGCETSII/uvlhub`) en
 
 ---
 
-## 6. Ampliación del Plan — Diagnóstico Pre-Seguimiento 3 (30/11/2026) (`T11`-`T15`)
+## 6. Ampliación del Plan — Diagnóstico Pre-Seguimiento 3 (30/11/2026) (`T11`-`T16`)
 
-Tras la auditoría técnica realizada el `30/11/2026` frente a la plantilla oficial del **Seguimiento 3** (*Automatización de pruebas y workflows de CI/CD*, véase [Acta de Reunión 30/11/2026](diario_equipo/acta_reunion_2026_11_30.md)), se actualiza el estado y fechas de `T0`-`T10`, se documenta el origen exacto de cada brecha detectada y se incorporan **5 nuevas tareas atómicas (`T11`-`T15`)** con responsables y cronograma cerrado.
+Tras la auditoría técnica realizada el `30/11/2026` frente a la plantilla oficial del **Seguimiento 3** (*Automatización de pruebas y workflows de CI/CD*, véase [Acta de Reunión 30/11/2026](diario_equipo/acta_reunion_2026_11_30.md)), se actualiza el estado y fechas de `T0`-`T10`, se documenta el origen exacto de cada brecha detectada y se incorporan **6 nuevas tareas atómicas (`T11`-`T16`)** con responsables y cronograma cerrado, separando explícitamente la creación desde cero del entorno PRE (`T6 / #17`) y del entorno PROD (`T16`).
 
 ### 6.1. Estado y Fechas Objetivo de las Tareas Iniciales (`T0`-`T10`) a 30/11/2026
 
@@ -631,15 +631,15 @@ Tras la auditoría técnica realizada el `30/11/2026` frente a la plantilla ofic
 | **T3** | `#13` | `@CGD5709` | **Aprobada (pendiente de cierre)** | `30/11/2026` | Revisada por `@adriaradillam`; cerrar `#13`. |
 | **T4** | `#16` | `@LuisLucena5` | **Aprobada (pendiente de merge)** | `30/11/2026` | Aprobada por `@jfpaardoo`; integrar `ci/workflows-branches-commits` en `trunk`. |
 | **T5** | *(por abrir)* | `@LuisLucena5` | **Pendiente (bloqueada por `T11`)** | `01/12/2026` | Añadir `_reusable_setup.yml`, `CD_release.yml` (SBOM) y Release `v1.0.0` en `main`. |
-| **T6** | `#17` | `@LuisLucena5` | **En Progreso (bloqueada por `T11`)** | `30/11/2026` (PRE) / `01/12/2026` (PROD) | Configurar PRE (`trunk`) y PROD (`main`) en Render + entorno `production`. |
+| **T6** | `#17` | `@adriaradillam` | **En Progreso (bloqueada por `T11`)** | `30/11/2026` (PRE) | Reenfocada a crear y desplegar desde cero PRE (`trunk`) en Render + BD MariaDB PRE + variables de entorno (PROD se desacopla en `T16`). |
 | **T7** | `#14` | `@jfpaardoo` | **Hecho** (`b9e11a5`) | Completada (`26/11/2026`) | Cerrada e integrada en `trunk`. |
 | **T8** | `#15` | `@jfpaardoo` | **Hecho** (`6e05009`) | Completada (`30/11/2026`) | Cerrada e integrada en `trunk` (`CI_security.yml` + `--cov-fail-under=80`). |
-| **T9** | *(por abrir)* | `@adriaradillam` | **Pendiente** | `02/12/2026` | Esperando merge de `T2`, `T4`, `T5` y `T11` para reflejar el pipeline real en `docs/`. |
+| **T9** | *(por abrir)* | `@adriaradillam` | **Pendiente** | `02/12/2026` | Esperando merge de `T2`, `T4`, `T5`, `T11` y `T16` para reflejar el pipeline real en `docs/`. |
 | **T10** | *(por abrir)* | `@adriaradillam` | **Pendiente** | `02/12/2026` | Validar DevContainer y ejecutar `rosemary locust` tras `T13`. |
 
-### 6.2. Origen y Trazabilidad de las Nuevas Tareas (`T11`-`T15`)
+### 6.2. Origen y Trazabilidad de las Nuevas Tareas (`T11`-`T16`)
 
-Las 5 nuevas tareas no estaban contempladas en la planificación inicial del `23/11/2026` (`T0`-`T10`) y nacen directamente de las evidencias objetivas detectadas en la auditoría del `30/11/2026`:
+Las 6 nuevas tareas no estaban contempladas en la planificación inicial del `23/11/2026` (`T0`-`T10`) y nacen directamente de las evidencias objetivas detectadas en la auditoría del `30/11/2026`:
 
 | Hallazgo / Evidencia Auditada (`30/11/2026`) | Sección de la Plantilla Seguimiento 3 | Por qué no estaba cubierto en `T0`-`T10` | Tarea Generada |
 | :--- | :--- | :--- | :---: |
@@ -648,35 +648,41 @@ Las 5 nuevas tareas no estaban contempladas en la planificación inicial del `23
 | Ausencia de pruebas E2E Selenium en `#188` (`/admin/users`) y `#213` (modal `Embed badge`), y `app/features/filmdataset/tests/locustfile.py` limitado a 1 petición `GET /filmdataset` con `print()` sin `catch_response=True`. | **Bloques 1 y 4** (Pruebas E2E/carga y desbalance de pruebas por WI) | `T10` contemplaba ejecutar `rosemary locust` sobre lo existente, pero no ampliar Selenium a `#188`/`#213` ni reescribir el escenario Locust de `filmdataset`. | **T13** |
 | Necesidad de dejar constancia formal de la sesión de auditoría del `30/11/2026` y actualizar el plan maestro y el balance de carga del equipo. | **Trazabilidad y Diario de Equipo** | Posterior al acta y planificación inicial de `T0` (`23/11/2026`). | **T14** |
 | Requisito de consolidar cifras auditables para la defensa del Seguimiento 3 (tests por módulo/WI/persona, cobertura real, ratios de CI/CD, diagrama completo del pipeline, incongruencias y lecciones aprendidas). | **Bloques 1, 2, 3, 4 y 5** (Plantilla completa Seguimiento 3) | Ninguna tarea de `T0`-`T10` cubría la recopilación cuantitativa posterior al despliegue completo. | **T15** |
+| `T6` (`#17`) solo contemplaba verificar entornos existentes; falta aprovisionar desde cero el servicio PROD en Render (`main`, Auto-Deploy desactivado), su BD MariaDB independiente, las variables de entorno, el entorno protegido `production` en GitHub y el secreto `RENDER_DEPLOY_HOOK_URL`. | **Bloque 3** (CD en Render, entornos PRE/PROD y verificación desde `main`) | `T6` asumía los entornos ya creados y concentraba PRE + PROD + `CI_full` + Release en una única persona. | **T16** |
 
-### 6.3. Matriz de las 5 Nuevas Tareas de Mejora (`T11`-`T15`)
+### 6.3. Matriz de las 6 Nuevas Tareas de Mejora (`T11`-`T16`)
 
 | ID | Prioridad | Fecha Objetivo | Título Resumido | Responsable (`Assignee`) | Revisor Pre-Merge | Rama | Labels |
 | :---: | :---: | :---: | :--- | :--- | :--- | :--- | :--- |
 | **T11** | **P0 - Crítica** | `30/11/2026` | Reparar `CI_full.yml` (Selenium E2E en CI) y adaptar Docker/Render (`PORT`, `fakenodo`) | Luis Lucena (`@LuisLucena5`) | `@jfpaardoo` | `ci/fix-e2e-and-render-docker` | `type: ci-cd`, `type: bug` |
 | **T12** | **P1 - Alta** | `01/12/2026` | Migrar enlaces a `Egc-FilmHub/Film-Hub`, normalizar identidades Git y actualizar Rulesets | José Vicente (`@CGD5709`) | `@LuisLucena5` | `chore/migrate-org-urls-and-rulesets` | `type: chore`, `type: docs` |
 | **T13** | **P1 - Alta** | `01/12/2026` | Añadir pruebas E2E Selenium (`#188` y `#213`) y mejorar `locustfile.py` de `filmdataset` | Adrián Muñoz (`@adriaradillam`) | `@jfpaardoo` | `test/e2e-roles-badge-and-film-locust` | `type: test` |
-| **T14** | **P1 - Alta** | `30/11/2026` | Acta de diagnóstico (`30/11/2026`) y ampliación del plan (`T11`-`T15`) | Juan Felipe (`@jfpaardoo`) | `@CGD5709` | `docs/acta-diagnostico-seguimiento-3` | `type: docs` |
+| **T14** | **P1 - Alta** | `30/11/2026` | Acta de diagnóstico (`30/11/2026`) y ampliación del plan (`T11`-`T16`) | Juan Felipe (`@jfpaardoo`) | `@CGD5709` | `docs/acta-diagnostico-seguimiento-3` | `type: docs` |
 | **T15** | **P2 - Media** | `02/12/2026` | Dossier de métricas y evidencias para Seguimiento 3 (pruebas, CI/CD e incongruencias) | Juan Felipe (`@jfpaardoo`) | `@adriaradillam` | `docs/informe-seguimiento-3-cicd` | `type: docs` |
+| **T16** | **P0 - Crítica** | `01/12/2026` | Crear entorno PROD en Render (`main`), BD MariaDB PROD, GitHub Environment `production` y primer `CD_render.yml` | José Vicente (`@CGD5709`) | `@LuisLucena5` | `ci/setup-render-prod-and-cd` | `type: ci-cd`, `type: chore` |
 
 ### 6.4. Responsabilidad del Despliegue en Render.com y Cronograma por Hitos
 
-* **Responsable técnico del despliegue continuo en Render (`@LuisLucena5`, DevOps Lead)**:
-  * Ejecuta `T11` (desbloqueo de `CI_full.yml` y ajuste de `render_entrypoint.sh` / `fakenodo`), configura las instancias **PRE** (`trunk`) y **PROD** (`main`) en Render junto con la base de datos MariaDB externa en `T6` (`#17`), define el secreto `RENDER_DEPLOY_HOOK_URL`, implementa `_reusable_setup.yml` + `CD_release.yml` + tag `v1.0.0` (`T5`) y aprueba/verifica el despliegue en producción mediante `CD_render.yml`.
-* **Gobernanza en `Egc-FilmHub` y validación de despliegue (`@CGD5709`, PM / Owner)**:
-  * Habilita los revisores obligatorios del entorno `production` en GitHub Settings, actualiza el Ruleset `Protect main` (`T12`) y revisa/aprueba el cierre de `T6` (`#17`).
+* **Pipelines CI/CD y Releases (`@LuisLucena5`, DevOps Lead)**:
+  * Ejecuta `T11` (desbloqueo de `CI_full.yml` y ajuste de `render_entrypoint.sh` / `fakenodo`), implementa `_reusable_setup.yml` + `CD_release.yml` + tag `v1.0.0` en `main` (`T5`), y realiza la revisión técnica pre-merge de `T16`.
+* **Entorno de Preproducción (`PRE` en `trunk`) (`@adriaradillam`, Frontend / Despliegue PRE)**:
+  * **Crea y despliega desde cero el entorno PRE (`trunk`)** en Render junto con la BD MariaDB PRE y sus variables de entorno en `T6` (`#17`), tras quedar desbloqueado `T11`.
+* **Entorno de Producción (`PROD` en `main`) y gobernanza en `Egc-FilmHub` (`@CGD5709`, PM / Owner)**:
+  * **Crea y configura desde cero el entorno PROD (`main`)** en Render con su BD MariaDB PROD separada, variables de entorno y Auto-Deploy desactivado, configura el GitHub Environment `production` con revisores obligatorios y `RENDER_DEPLOY_HOOK_URL`, ejecuta y verifica la primera aprobación real de `CD_render.yml` en `T16`, completa `T12` y revisa `T6` (`#17`).
 * **Aseguramiento de calidad (`@jfpaardoo`, QA Lead)**:
   * Realiza la revisión pre-merge de `T11` y `T5` y recopila las evidencias verificadas en `T15`.
 
 ```text
-[Hito 1 — 30/11/2026: Cierre de pendientes y desbloqueo de CI Nivel 2 + Render PRE]
+[Hito 1 — 30/11/2026: Cierre de pendientes y desbloqueo de CI Nivel 2 + creación de Render PRE]
   ├── Mergear #16 (T4) y #12 (T2) en trunk + cerrar #11 (T1) y #13 (T3)
-  ├── T14 (@jfpaardoo): Publicar acta 30/11/2026 y ampliación del plan (T11-T15)
-  └── T11 (@LuisLucena5): Reparar e2e-selenium en CI_full.yml + render_entrypoint.sh (${PORT:-80}) + fakenodo/Render
+  ├── T14 (@jfpaardoo): Publicar acta 30/11/2026 y ampliación del plan (T11-T16)
+  ├── T11 (@LuisLucena5): Reparar e2e-selenium en CI_full.yml + render_entrypoint.sh (${PORT:-80}) + fakenodo/Render
+  └── T6 / #17 (@adriaradillam): Crear desde cero BD PRE + servicio Render PRE (trunk) y verificar migraciones/rutas
             │
             ▼
-[Hito 2 — 01/12/2026: Despliegue PROD en Render, Release v1.0.0 y cobertura E2E/Carga]
-  ├── T6 (#17) + T5 (@LuisLucena5): PRE (trunk) y PROD (main) en Render + _reusable_setup.yml + CD_release.yml + v1.0.0
+[Hito 2 — 01/12/2026: Creación de Render PROD, Release v1.0.0 y cobertura E2E/Carga]
+  ├── T5 (@LuisLucena5): _reusable_setup.yml + CD_release.yml (SBOM/licencias) + sync trunk->main + v1.0.0
+  ├── T16 (@CGD5709): Crear desde cero BD PROD + servicio Render PROD (main, Auto-Deploy off) + Environment production + primer CD_render.yml
   ├── T12 (@CGD5709): URLs Egc-FilmHub/Film-Hub + identidades Git + checks en Protect main
   └── T13 (@adriaradillam): E2E Selenium (#188 y #213) + mejora locustfile.py filmdataset
             │
@@ -686,18 +692,18 @@ Las 5 nuevas tareas no estaban contempladas en la planificación inicial del `23
   └── T15 (@jfpaardoo): Dossier definitivo de pruebas, ratios CI/CD, pipeline e incongruencias (Seguimiento 3)
 ```
 
-### 6.5. Balance Global Actualizado (`WIs + T0-T15`)
+### 6.5. Balance Global Actualizado (`WIs + T0-T16`)
 
-| Integrante | WIs Asignados | Tareas de Mejora (`T0`-`T15`) | Revisiones WIs | Revisiones Mejoras | Total Revisiones |
+| Integrante | WIs Asignados | Tareas de Mejora (`T0`-`T16`) | Revisiones WIs | Revisiones Mejoras | Total Revisiones |
 | :--- | :--- | :---: | :--- | :---: | :---: |
-| **José Vicente (`@CGD5709`)** | `#188` (Hecho), `#178` (2.C) | T1, T2, T3, T12 | `#177`, `#200` | T0, T6, T9, T14 | **6** |
-| **Luis Lucena (`@LuisLucena5`)** | `#177` (Hecho), `#202` | T4, T5, T6, T11 | `#178` (2.A), `#213` | T1, T8, T12 | **5** |
+| **José Vicente (`@CGD5709`)** | `#188` (Hecho), `#178` (2.C) | T1, T2, T3, T12, T16 | `#177`, `#200` | T0, T6, T9, T14 | **6** |
+| **Luis Lucena (`@LuisLucena5`)** | `#177` (Hecho), `#202` | T4, T5, T11 | `#178` (2.A), `#213` | T1, T8, T12, T16 | **6** |
 | **Juan Felipe (`@jfpaardoo`)** | `#178` (2.A Hecho), `#200` | T0, T7, T8, T14, T15 | `#188`, `#202`, `#178` (2.B) | T4, T5, T10, T11, T13 | **8** |
-| **Adrián Muñoz (`@adriaradillam`)** | `#213` (Hecho), `#178` (2.B Hecho) | T9, T10, T13 | `#178` (2.C) | T2, T3, T7, T15 | **5** |
+| **Adrián Muñoz (`@adriaradillam`)** | `#213` (Hecho), `#178` (2.B Hecho) | T6, T9, T10, T13 | `#178` (2.C) | T2, T3, T7, T15 | **5** |
 
 ---
 
-### 6.6. Especificación Detallada de las Nuevas Tareas (`T11`-`T15`)
+### 6.6. Especificación Detallada de las Nuevas Tareas (`T11`-`T16`)
 
 #### T11 — Reparar `CI_full.yml` (Selenium E2E en CI) y Adaptar Docker/Render (`P0 - Crítica | Fecha objetivo: 30/11/2026`)
 * **Assignee**: `@LuisLucena5` | **Revisor**: `@jfpaardoo` | **Labels**: `type: ci-cd`, `type: bug` | **Rama**: `ci/fix-e2e-and-render-docker`
@@ -824,20 +830,20 @@ Cubrir las lagunas detectadas en pruebas de interfaz (E2E) y pruebas de carga (L
 
 #### T14 — Acta de Diagnóstico Pre-Seguimiento 3 (`30/11/2026`) y Ampliación del Plan
 * **Assignee**: `@jfpaardoo` | **Revisor**: `@CGD5709` | **Labels**: `type: docs` | **Rama**: `docs/acta-diagnostico-seguimiento-3`
-* **Título de la Issue**: `[DOCS] Registrar acta de diagnóstico (30/11/2026) y ampliar plan de acción (T11-T15)`
+* **Título de la Issue**: `[DOCS] Registrar acta de diagnóstico (30/11/2026) y ampliar plan de acción (T11-T16)`
 
 **Cuerpo listo para copiar en GitHub:**
 ```markdown
 ## Descripción
 
-Documentar la sesión de diagnóstico técnico del 30/11/2026 frente a la plantilla oficial del Seguimiento 3 (`Automatización de pruebas y workflows de CI/CD`) e incorporar al plan maestro las 5 nuevas tareas detectadas (`T11`-`T15`), priorizando el desbloqueo inmediato del despliegue continuo en Render.
+Documentar la sesión de diagnóstico técnico del 30/11/2026 frente a la plantilla oficial del Seguimiento 3 (`Automatización de pruebas y workflows de CI/CD`) e incorporar al plan maestro las 6 nuevas tareas detectadas (`T11`-`T16`), separando de forma explícita la creación desde cero de los entornos PRE (`T6 / #17`) y PROD (`T16`) en Render.
 
 ## Detalles Técnicos y Requisitos
 
 * **Acta de reunión (`docs/diario_equipo/acta_reunion_2026_11_30.md`):**
-  * Recoger el estado real de los WIs, de `T0`-`T10`, la transferencia a `Egc-FilmHub/Film-Hub` y los 5 hallazgos críticos del diagnóstico (fallo de `CI_full.yml`, `CD_render.yml` en `skipped`, ajustes de `render_entrypoint.sh`/`fakenodo`, huecos E2E/Locust y actualización de URLs/Rulesets).
+  * Recoger el estado real de los WIs, de `T0`-`T10`, la transferencia a `Egc-FilmHub/Film-Hub` y los hallazgos críticos del diagnóstico (fallo de `CI_full.yml`, `CD_render.yml` en `skipped`, creación desde cero de PRE y PROD en Render, ajustes de `render_entrypoint.sh`/`fakenodo`, huecos E2E/Locust y actualización de URLs/Rulesets).
 * **Ampliación de `docs/plan_accion_mejoras.md` y `docs/descomposicion_work_items.md`:**
-  * Añadir Sección 6 con el estado actualizado de `T0`-`T10`, la matriz de `T11`-`T15`, el camino crítico hacia Render, el balance global actualizado (`WIs + T0-T15`) y las especificaciones listas para abrir en GitHub.
+  * Añadir Sección 6 con el estado actualizado de `T0`-`T10`, la matriz de `T11`-`T16`, el reparto equilibrado de PRE (`T6`) y PROD (`T16`), el balance global actualizado (`WIs + T0-T16`) y las especificaciones listas para abrir en GitHub.
 
 ## Criterios de Aceptación
 
@@ -847,10 +853,10 @@ Documentar la sesión de diagnóstico técnico del 30/11/2026 frente a la planti
 ```
 
 **Guía paso a paso para `@jfpaardoo`:**
-1. Abrir la issue **T14** en GitHub y anotar `#<id_T14>`.
+1. Abrir la issue **T14** en GitHub (`#18`).
 2. Desde `trunk`: `git checkout -b docs/acta-diagnostico-seguimiento-3`.
 3. Crear `docs/diario_equipo/acta_reunion_2026_11_30.md` y ampliar `docs/plan_accion_mejoras.md` y `docs/descomposicion_work_items.md`.
-4. Commitear (`docs(planning): add 30-11-2026 diagnostic minutes and T11-T15 plan (#<id_T14>)`), subir, pedir revisión a `@CGD5709`, hacer `merge --no-ff` en `trunk` y cerrar.
+4. Commitear con `(#18)`, subir, pedir revisión a `@CGD5709`, hacer `merge --no-ff` en `trunk` y cerrar.
 
 ---
 
@@ -862,14 +868,14 @@ Documentar la sesión de diagnóstico técnico del 30/11/2026 frente a la planti
 ```markdown
 ## Descripción
 
-Elaborar el documento de respaldo técnico con todas las métricas reales, evidencias y análisis exigidos en la plantilla oficial del Seguimiento 3 (*Automatización de pruebas y workflows de CI/CD*) una vez integradas las correcciones de `CI_full.yml`, `CD_render.yml`, `CD_release.yml`, `T9`, `T10` y `T13`.
+Elaborar el documento de respaldo técnico con todas las métricas reales, evidencias y análisis exigidos en la plantilla oficial del Seguimiento 3 (*Automatización de pruebas y workflows de CI/CD*) una vez integradas las correcciones de `CI_full.yml`, `CD_render.yml`, `CD_release.yml`, `T6`, `T9`, `T10`, `T13` y `T16`.
 
 ## Detalles Técnicos y Requisitos
 
 * **Documento `docs/seguimiento_3_evidencias.md`:**
   * **Bloque 1 (Pruebas)**: recuento final por módulo, por Work Item y por integrante; cobertura real; momento de ejecución de unitarias, integración, E2E y carga (Locust); técnicas de diseño usadas y ejemplos de mejor test y test a mejorar.
   * **Bloque 2 (CI)**: tabla por workflow con eventos disparadores, última ejecución, ratio de ejecuciones válidas/erróneas, evolución y tecnologías propias (`CI_security.yml`, `CI_branches.yml`, `_reusable_setup.yml`).
-  * **Bloque 3 (CD y Pipeline)**: estado de PRE y PROD en Render, cambios en Docker respecto al fork base, verificación desde `main` (`v1.0.0`) y diagrama del pipeline completo CI/CD.
+  * **Bloque 3 (CD y Pipeline)**: estado de PRE (`T6`) y PROD (`T16`) en Render, cambios en Docker respecto al fork base, verificación desde `main` (`v1.0.0`) y diagrama del pipeline completo CI/CD.
   * **Bloque 4 y 5 (Incongruencias y Lecciones aprendidas)**: registro transparente de anomalías detectadas durante el desarrollo (p. ej. `CI_full` inicial, CVEs heredados en `pip-audit`, duplicidad de identidades Git, ajuste de `fakenodo` en Render) y síntesis de lecciones aprendidas.
 
 ## Criterios de Aceptación
@@ -880,8 +886,53 @@ Elaborar el documento de respaldo técnico con todas las métricas reales, evide
 ```
 
 **Guía paso a paso para `@jfpaardoo`:**
-1. Abrir la issue **T15** en GitHub y anotar `#<id_T15>` (ejecutar cuando `T11`, `T5`, `T6`, `T10` y `T13` estén en `trunk`/`main`).
+1. Abrir la issue **T15** en GitHub y anotar `#<id_T15>` (ejecutar cuando `T11`, `T5`, `T6`, `T16`, `T10` y `T13` estén en `trunk`/`main`).
 2. Desde `trunk`: `git checkout trunk && git pull origin trunk && git checkout -b docs/informe-seguimiento-3-cicd`.
-3. Recopilar métricas definitivas de `pytest --cov`, GitHub Actions API, `rosemary locust`, `git shortlog` y Render PROD.
+3. Recopilar métricas definitivas de `pytest --cov`, GitHub Actions API, `rosemary locust`, `git shortlog` y Render PRE/PROD.
 4. Redactar `docs/seguimiento_3_evidencias.md` y enlazarlo en `docs/README.md`.
 5. Commitear (`docs(ci): add follow-up 3 metrics, pipeline diagram and audit report (#<id_T15>)`), subir, pedir revisión a `@adriaradillam`, hacer `merge --no-ff` en `trunk` y cerrar.
+
+---
+
+#### T16 — Creación del Entorno PROD en Render (`main`), BD PROD, GitHub Environment `production` y Primer `CD_render.yml` (`P0 - Crítica | Fecha objetivo: 01/12/2026`)
+* **Assignee**: `@CGD5709` | **Revisor**: `@LuisLucena5` | **Labels**: `type: ci-cd`, `type: chore` | **Rama**: `ci/setup-render-prod-and-cd`
+* **Título de la Issue**: `[CD] Crear entorno PROD en Render (main), BD MariaDB PROD, GitHub Environment production y validar CD_render.yml`
+
+**Cuerpo listo para copiar en GitHub:**
+```markdown
+## Descripción
+
+Aprovisionar desde cero el entorno de Producción (PROD) de Film-Hub en Render.com junto con su base de datos MariaDB externa independiente de PRE, configurar el entorno protegido `production` en GitHub (`Egc-FilmHub/Film-Hub`) con el secreto `RENDER_DEPLOY_HOOK_URL` y ejecutar/aprobar el primer despliegue continuo real desde `main` mediante `CD_render.yml`.
+
+## Detalles Técnicos y Requisitos
+
+* **Base de datos MariaDB externa de Producción (`filess.io` o proveedor gestionado equivalente):**
+  * Crear una instancia/base de datos MariaDB separada de la de PRE (`T6 / #17`).
+  * Anotar `MARIADB_HOSTNAME`, `MARIADB_PORT`, `MARIADB_DATABASE`, `MARIADB_USER` y `MARIADB_PASSWORD`.
+* **Servicio Web Docker de Producción en Render.com:**
+  * Crear un Web Service apuntando al repositorio `Egc-FilmHub/Film-Hub`, rama `main`, runtime **Docker** usando `docker/images/Dockerfile.render` (plan gratuito).
+  * **Desactivar Auto-Deploy** en Render para garantizar que ningún cambio se publique en PROD sin pasar `CI_full.yml` y la aprobación manual de `CD_render.yml`.
+  * Configurar variables de entorno en Render: `FLASK_ENV=production`, `FLASK_APP_NAME=Film-Hub`, `SECRET_KEY` aleatoria segura, `DOMAIN` (URL pública asignada por Render) y credenciales MariaDB PROD.
+* **GitHub Environment `production` en `Egc-FilmHub/Film-Hub`:**
+  * Crear el entorno `production` en `Settings -> Environments`.
+  * Activar **Required reviewers** (incluir al menos a `@LuisLucena5` y `@CGD5709`) y restringir el despliegue a la rama `main` (*Deployment branches*).
+  * Guardar el secreto `RENDER_DEPLOY_HOOK_URL` con la URL del *Deploy Hook* generado por el servicio PROD en Render.
+* **Despliegue y verificación en vivo:**
+  * Tras sincronizar `trunk -> main` (`T5`), esperar a que `CI_full.yml` termine en verde en `main`, aprobar manualmente el job `deploy-render` en `CD_render.yml` y verificar logs (`flask db upgrade` sin errores) y navegación pública en la URL PROD.
+  * Actualizar `docs/entornos_despliegue_cicd.md` con la URL pública real de PROD y el procedimiento verificado de inicialización (seed/admin si aplica).
+
+## Criterios de Aceptación
+
+* [ ] BD MariaDB PROD independiente operativa y conectada al servicio Render PROD.
+* [ ] Servicio Render PROD configurado sobre `main` con `Dockerfile.render`, variables de entorno completas y **Auto-Deploy desactivado**.
+* [ ] Entorno `production` creado en GitHub con revisores obligatorios, restricción a `main` y secreto `RENDER_DEPLOY_HOOK_URL`.
+* [ ] Primera ejecución de `CD_render.yml` en `main` aprobada manualmente y completada en verde, con la app respondiendo en vivo.
+* [ ] `docs/entornos_despliegue_cicd.md` actualizado con la URL PROD, CI Nivel 1 en verde y revisión pre-merge aprobada por `@LuisLucena5`.
+```
+
+**Guía paso a paso para `@CGD5709`:**
+1. Abrir la issue **T16** en GitHub y anotar su número `#<id_T16>` (coordinar su ejecución tras completar `T6 / #17` y `T5`).
+2. Crear la base de datos MariaDB PROD en `filess.io` (independiente de la BD de PRE) y el Web Service Docker de PROD en Render sobre la rama `main` con `docker/images/Dockerfile.render` y **Auto-Deploy = Off**.
+3. Copiar el *Deploy Hook URL* del servicio PROD en Render y crear en `Settings -> Environments -> production` los revisores obligatorios, la restricción a `main` y el secreto `RENDER_DEPLOY_HOOK_URL`.
+4. Tras el push a `main` de `T5`, aprobar manualmente el despliegue en `Actions -> CD Deploy to Render` y comprobar que los logs aplican `flask db upgrade` y que la URL pública de PROD responde correctamente.
+5. Desde `trunk`, crear la rama `git checkout -b ci/setup-render-prod-and-cd`, documentar la URL real de PROD y notas operativas en `docs/entornos_despliegue_cicd.md`, commitear (`docs(deploy): document Render PROD environment and verified CD_render setup (#<id_T16>)`), pedir revisión a `@LuisLucena5`, integrar con `--no-ff` en `trunk` y cerrar.

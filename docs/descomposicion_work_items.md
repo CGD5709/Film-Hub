@@ -107,9 +107,9 @@ Este documento recoge la asignación autónoma, el desglose técnico y el mapa m
 
 ---
 
-## Planificación Unificada: Tareas de Mejora Post-Revisión (`T0`-`T15`)
+## Planificación Unificada: Tareas de Mejora Post-Revisión (`T0`-`T16`)
 
-Tras la sesión de revisión en clase del `23/11/2026` ([Acta 23/11/2026](diario_equipo/acta_reunion_2026_11_23.md)) y la sesión de diagnóstico pre-Seguimiento 3 del `30/11/2026` ([Acta 30/11/2026](diario_equipo/acta_reunion_2026_11_30.md)), el equipo consolida 16 tareas atómicas de proceso, CI/CD, despliegue en Render, seguridad, pruebas y documentación cuya especificación completa figura en [Plan de Acción y Reparto de Mejoras](plan_accion_mejoras.md).
+Tras la sesión de revisión en clase del `23/11/2026` ([Acta 23/11/2026](diario_equipo/acta_reunion_2026_11_23.md)) y la sesión de diagnóstico pre-Seguimiento 3 del `30/11/2026` ([Acta 30/11/2026](diario_equipo/acta_reunion_2026_11_30.md)), el equipo consolida 17 tareas atómicas de proceso, CI/CD, creación y despliegue de entornos PRE/PROD en Render, seguridad, pruebas y documentación cuya especificación completa figura en [Plan de Acción y Reparto de Mejoras](plan_accion_mejoras.md).
 
 | ID | Título Resumido | Responsable (`Assignee`) | Revisor Pre-Merge | Fecha / Estado | Rama / Tipo |
 | :---: | :--- | :--- | :--- | :---: | :--- |
@@ -119,7 +119,7 @@ Tras la sesión de revisión en clase del `23/11/2026` ([Acta 23/11/2026](diario
 | **T3** | Normalizar issues `#1`-`#8` y desglosar sub-issues de WIs pendientes | José Vicente (`@CGD5709`) | `@adriaradillam` | `30/11/2026` (aprobada) | *(Gestión GitHub / Tablero)* |
 | **T4** | Workflows `CI_branches.yml`, `CI_commits.yml` (`#id`) y `CI_full.yml` (`trunk`) | Luis Lucena (`@LuisLucena5`) | `@jfpaardoo` | `30/11/2026` (aprobada) | `ci/workflows-branches-commits` |
 | **T5** | Workflow reutilizable (`workflow_call`), SBOM (Syft/licencias) y Release `v1.0.0` | Luis Lucena (`@LuisLucena5`) | `@jfpaardoo` | `01/12/2026` | `ci/release-sbom-and-reusable` |
-| **T6** | Verificar despliegue PRE (`trunk`) y aprobación CD Render (`main`) | Luis Lucena (`@LuisLucena5`) | `@CGD5709` | `30/11`-`01/12/2026` | `ci/verify-render-pre-prod` |
+| **T6** | Crear y desplegar entorno PRE (`trunk`) en Render + BD MariaDB PRE | Adrián Muñoz (`@adriaradillam`) | `@CGD5709` | `30/11/2026` (P0) | `ci/verify-render-pre-prod` |
 | **T7** | Plantillas de issues (estructura actual), `AGENTS.md` y ciclo de bugs `#188` | Juan Felipe (`@jfpaardoo`) | `@adriaradillam` | Hecho (`26/11/2026`) | `chore/issue-templates-and-agents` |
 | **T8** | Workflow de seguridad (`CI_security.yml`: Gitleaks + `pip-audit`) y cobertura | Juan Felipe (`@jfpaardoo`) | `@LuisLucena5` | Hecho (`30/11/2026`) | `ci/security-gitleaks-and-audit` |
 | **T9** | Alinear `Metodologia_CI-CD.md` (Cap. 2 y 4) y actualizar índice `docs/README.md` | Adrián Muñoz (`@adriaradillam`) | `@CGD5709` | `02/12/2026` | `docs/align-cicd-and-readme` |
@@ -127,14 +127,15 @@ Tras la sesión de revisión en clase del `23/11/2026` ([Acta 23/11/2026](diario
 | **T11** | Reparar `CI_full.yml` (Selenium E2E en CI) y adaptar Docker/Render (`PORT`, `fakenodo`) | Luis Lucena (`@LuisLucena5`) | `@jfpaardoo` | `30/11/2026` (P0) | `ci/fix-e2e-and-render-docker` |
 | **T12** | Migrar URLs a `Egc-FilmHub/Film-Hub`, identidades Git y checks en `Protect main` | José Vicente (`@CGD5709`) | `@LuisLucena5` | `01/12/2026` | `chore/migrate-org-urls-and-rulesets` |
 | **T13** | Añadir pruebas E2E Selenium (`#188` y `#213`) y mejorar `locustfile.py` de `filmdataset` | Adrián Muñoz (`@adriaradillam`) | `@jfpaardoo` | `01/12/2026` | `test/e2e-roles-badge-and-film-locust` |
-| **T14** | Acta de diagnóstico (`30/11/2026`) y ampliación del plan (`T11`-`T15`) | Juan Felipe (`@jfpaardoo`) | `@CGD5709` | `30/11/2026` | `docs/acta-diagnostico-seguimiento-3` |
+| **T14** | Acta de diagnóstico (`30/11/2026`) y ampliación del plan (`T11`-`T16`) | Juan Felipe (`@jfpaardoo`) | `@CGD5709` | `30/11/2026` | `docs/acta-diagnostico-seguimiento-3` |
 | **T15** | Dossier de métricas y evidencias para Seguimiento 3 (pruebas, CI/CD e incongruencias) | Juan Felipe (`@jfpaardoo`) | `@adriaradillam` | `02/12/2026` | `docs/informe-seguimiento-3-cicd` |
+| **T16** | Crear entorno PROD en Render (`main`), BD PROD, GitHub `production` y primer `CD_render.yml` | José Vicente (`@CGD5709`) | `@LuisLucena5` | `01/12/2026` (P0) | `ci/setup-render-prod-and-cd` |
 
-### Balance Global Unificado (WIs + Mejoras `T0`-`T15`)
+### Balance Global Unificado (WIs + Mejoras `T0`-`T16`)
 
 | Integrante | WIs Asignados | Tareas de Mejora | Revisiones WIs | Revisiones Mejoras | Total Revisiones |
 | :--- | :--- | :---: | :--- | :---: | :---: |
-| **José Vicente (`@CGD5709`)** | `#188` (Hecho), `#178` (2.C) | T1, T2, T3, T12 | `#177`, `#200` | T0, T6, T9, T14 | **6** |
-| **Luis Lucena (`@LuisLucena5`)** | `#177` (Hecho), `#202` | T4, T5, T6, T11 | `#178` (2.A), `#213` | T1, T8, T12 | **5** |
+| **José Vicente (`@CGD5709`)** | `#188` (Hecho), `#178` (2.C) | T1, T2, T3, T12, T16 | `#177`, `#200` | T0, T6, T9, T14 | **6** |
+| **Luis Lucena (`@LuisLucena5`)** | `#177` (Hecho), `#202` | T4, T5, T11 | `#178` (2.A), `#213` | T1, T8, T12, T16 | **6** |
 | **Juan Felipe (`@jfpaardoo`)** | `#178` (2.A Hecho), `#200` | T0, T7, T8, T14, T15 | `#188`, `#202`, `#178` (2.B) | T4, T5, T10, T11, T13 | **8** |
-| **Adrián Muñoz (`@adriaradillam`)** | `#213` (Hecho), `#178` (2.B Hecho) | T9, T10, T13 | `#178` (2.C) | T2, T3, T7, T15 | **5** |
+| **Adrián Muñoz (`@adriaradillam`)** | `#213` (Hecho), `#178` (2.B Hecho) | T6, T9, T10, T13 | `#178` (2.C) | T2, T3, T7, T15 | **5** |
