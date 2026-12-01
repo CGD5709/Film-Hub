@@ -7,14 +7,41 @@ seeded development database rather than the test database. Run with::
     rosemary test auth --e2e
 """
 
+import uuid
+
 import pytest
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support.ui import Select, WebDriverWait
 
 from tests.selenium_support import close_driver, get_host_for_selenium_testing, initialize_driver
 
 pytestmark = pytest.mark.e2e
+
+
+def _log_in(driver, host, email, password="1234"):
+    driver.get(f"{host}/login")
+    driver.find_element(By.NAME, "email").send_keys(email)
+    driver.find_element(By.NAME, "password").send_keys(password)
+    driver.find_element(By.ID, "submit").click()
+    WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, 'a[href="/logout"]')))
+
+
+def _sign_up_fresh_user(driver, host):
+    unique_email = f"selenium_role_{uuid.uuid4().hex[:8]}@example.com"
+    driver.get(f"{host}/signup/")
+    driver.find_element(By.NAME, "name").send_keys("Role")
+    driver.find_element(By.NAME, "surname").send_keys("Tester")
+    driver.find_element(By.NAME, "email").send_keys(unique_email)
+    driver.find_element(By.NAME, "password").send_keys("1234")
+    driver.find_element(By.ID, "submit").click()
+    WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, 'a[href="/logout"]')))
+    return unique_email
+
+
+def _scroll_and_click(driver, element):
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element)
+    element.click()
 
 
 def test_login_with_seeded_user_reaches_the_dashboard():
@@ -48,5 +75,78 @@ def test_login_with_wrong_password_keeps_the_user_on_the_form():
         WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.NAME, "password")))
         assert "/login" in driver.current_url
         assert not driver.find_elements(By.CSS_SELECTOR, 'a[href="/logout"]')
+    finally:
+        close_driver(driver)
+
+
+def test_anonymous_user_is_redirected_from_admin_users_to_login():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        driver.get(f"{host}/admin/users")
+
+        WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.NAME, "password")))
+        assert "/login" in driver.current_url
+        assert not driver.find_elements(By.CSS_SELECTOR, 'a[href="/logout"]')
+    finally:
+        close_driver(driver)
+
+
+def test_non_admin_user_receives_403_on_admin_users():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        _log_in(driver, host, "user2@example.com")
+        driver.get(f"{host}/admin/users")
+
+        heading = WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, "h1")))
+        assert heading.text.strip() == "403"
+        assert "Forbidden" in driver.find_element(By.CSS_SELECTOR, "p.lead").text
+    finally:
+        close_driver(driver)
+
+
+def test_admin_panel_protects_self_role_and_updates_isolated_user_role_with_flash_alert():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        temp_email = _sign_up_fresh_user(driver, host)
+
+        driver.get(f"{host}/logout")
+        WebDriverWait(driver, 15).until(lambda d: not d.find_elements(By.CSS_SELECTOR, 'a[href="/logout"]'))
+
+        _log_in(driver, host, "user1@example.com")
+        driver.get(f"{host}/admin/users")
+
+        WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CSS_SELECTOR, "table.table")))
+        assert "User Roles Management" in driver.find_element(By.CSS_SELECTOR, "h1").text
+
+        admin_row = driver.find_element(
+            By.XPATH, "//table//tbody//tr[td[contains(normalize-space(), 'user1@example.com')]]"
+        )
+        assert "(You)" in admin_row.text
+        assert "admin" in admin_row.text
+        assert not admin_row.find_element(By.CSS_SELECTOR, "select.form-select").is_enabled()
+        assert not admin_row.find_element(By.TAG_NAME, "button").is_enabled()
+
+        target_row = driver.find_element(
+            By.XPATH, f"//table//tbody//tr[td[contains(normalize-space(), '{temp_email}')]]"
+        )
+        assert "user" in target_row.find_element(By.CSS_SELECTOR, "td:nth-child(5)").text
+
+        Select(target_row.find_element(By.CSS_SELECTOR, 'select[name="role"]')).select_by_value("curator")
+        _scroll_and_click(driver, target_row.find_element(By.CSS_SELECTOR, 'button[type="submit"]'))
+
+        alert = WebDriverWait(driver, 15).until(
+            EC.presence_of_element_located((By.CSS_SELECTOR, ".alert.alert-success .alert-message"))
+        )
+        assert f"Role of {temp_email} updated to curator." in alert.text
+
+        updated_row = driver.find_element(
+            By.XPATH, f"//table//tbody//tr[td[contains(normalize-space(), '{temp_email}')]]"
+        )
+        assert "curator" in updated_row.find_element(By.CSS_SELECTOR, "td:nth-child(5)").text
+        selected_role = Select(updated_row.find_element(By.NAME, "role")).first_selected_option.get_attribute("value")
+        assert selected_role == "curator"
     finally:
         close_driver(driver)
