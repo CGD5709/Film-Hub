@@ -896,7 +896,7 @@ Elaborar el documento de respaldo técnico con todas las métricas reales, evide
 
 #### T16 — Creación del Entorno PROD en Render (`main`), BD PROD, GitHub Environment `production` y Primer `CD_render.yml` (`P0 - Crítica | Fecha objetivo: 01/12/2026`)
 * **Assignee**: `@CGD5709` | **Revisor**: `@LuisLucena5` | **Labels**: `type: ci-cd`, `type: chore` | **Rama**: `ci/setup-render-prod-and-cd`
-* **Título de la Issue**: `[CD] Crear entorno PROD en Render (main), BD MariaDB PROD, GitHub Environment production y validar CD_render.yml`
+* **Título de la Issue**: `[CI/CD] Crear entorno PROD en Render (main), BD MariaDB PROD, GitHub Environment production y validar CD_render.yml`
 
 **Cuerpo listo para copiar en GitHub:**
 ```markdown
