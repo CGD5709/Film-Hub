@@ -192,3 +192,62 @@ def test_an_unknown_doi_answers_with_the_not_found_page():
         assert "Page Not Found" in driver.find_element(By.CSS_SELECTOR, "p.lead").text
     finally:
         close_driver(driver)
+
+
+def test_dataset_page_embed_badge_modal_shows_preview_and_snippets():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        driver.get(f"{host}/doi/{SAMPLE_DOI}/")
+
+        badge_button = WebDriverWait(driver, 15).until(EC.element_to_be_clickable((By.ID, "open_badge_modal")))
+        assert badge_button.is_displayed()
+        assert "Embed badge" in badge_button.text
+
+        driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", badge_button)
+        badge_button.click()
+
+        modal = WebDriverWait(driver, 15).until(EC.visibility_of_element_located((By.ID, "badgeModal")))
+        markdown_snippet = WebDriverWait(driver, 15).until(
+            EC.visibility_of_element_located((By.ID, "badge_markdown_snippet"))
+        )
+        assert driver.find_element(By.ID, "badgeModalLabel").text.strip() == "Embed dataset badge"
+
+        preview_img = modal.find_element(By.TAG_NAME, "img")
+        assert preview_img.is_displayed()
+        assert preview_img.get_attribute("src").endswith(f"/doi/{SAMPLE_DOI}/badge.svg")
+        assert preview_img.get_attribute("alt") == SAMPLE_TITLE
+
+        assert markdown_snippet.is_displayed()
+        md_text = markdown_snippet.text
+        assert f"[![{SAMPLE_TITLE}](" in md_text
+        assert f"/doi/{SAMPLE_DOI}/badge.svg" in md_text
+        assert f"/doi/{SAMPLE_DOI}" in md_text
+
+        html_snippet = driver.find_element(By.ID, "badge_html_snippet")
+        assert html_snippet.is_displayed()
+        html_text = html_snippet.text
+        assert '<a href="' in html_text
+        assert '<img src="' in html_text
+        assert f"/doi/{SAMPLE_DOI}/badge.svg" in html_text
+        assert f'alt="{SAMPLE_TITLE}"' in html_text
+
+        assert driver.find_element(By.ID, "copy_badge_markdown").is_displayed()
+        assert driver.find_element(By.ID, "copy_badge_html").is_displayed()
+    finally:
+        close_driver(driver)
+
+
+def test_dataset_badge_svg_endpoint_renders_svg_in_browser():
+    driver = initialize_driver()
+    try:
+        host = get_host_for_selenium_testing()
+        driver.get(f"{host}/doi/{SAMPLE_DOI}/badge.svg")
+
+        WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.TAG_NAME, "svg")))
+        page_source = driver.page_source
+        assert SAMPLE_TITLE in page_source
+        assert f"DOI {SAMPLE_DOI}" in page_source
+        assert "download" in page_source.lower()
+    finally:
+        close_driver(driver)
