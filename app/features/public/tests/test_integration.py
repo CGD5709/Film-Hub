@@ -1,5 +1,7 @@
 """HTTP integration tests for public via the Flask test client."""
 
+from unittest.mock import patch
+
 import pytest
 
 from app import db
@@ -134,3 +136,16 @@ def test_index_is_available_to_anonymous_visitors(test_client):
     response = test_client.get("/", follow_redirects=False)
     assert response.status_code == 200
     assert "Sign up" in response.get_data(as_text=True)
+
+
+def test_health_endpoint_returns_200_when_database_is_reachable(test_client):
+    response = test_client.get("/health")
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ok", "database": "ok"}
+
+
+def test_health_endpoint_returns_503_when_database_is_unavailable(test_client):
+    with patch("app.features.public.routes.db.session.execute", side_effect=RuntimeError("db unreachable")):
+        response = test_client.get("/health")
+    assert response.status_code == 503
+    assert response.get_json() == {"status": "error", "database": "unavailable"}
