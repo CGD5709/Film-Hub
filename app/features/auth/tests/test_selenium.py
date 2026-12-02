@@ -40,7 +40,9 @@ def _sign_up_fresh_user(driver, host):
 
 
 def _scroll_and_click(driver, element):
+    WebDriverWait(driver, 15).until(lambda d: d.execute_script("return document.readyState") == "complete")
     driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element)
+    WebDriverWait(driver, 15).until(EC.element_to_be_clickable(element))
     element.click()
 
 

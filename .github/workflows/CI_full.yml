@@ -20,7 +20,10 @@ jobs:
       MARIADB_PASSWORD: uvlhub_password
       MARIADB_HOSTNAME: 127.0.0.1
       MARIADB_PORT: 3306
-      FLASK_ENV: testing
+      FLASK_ENV: development
+      PYTHONPATH: .
+      SELENIUM_BROWSER: chrome
+      SELENIUM_TARGET_URL: http://127.0.0.1:5000
 
     services:
       mariadb:
@@ -53,6 +56,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install -e ./rosemary
+
+      - name: Initialize database and start Flask server
+        run: |
+          flask db upgrade
+          rosemary db:seed -y
+          nohup flask run --host=127.0.0.1 --port=5000 > flask.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/ > /dev/null; then
+              echo "Flask server is ready."
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5000/ > /dev/null
 
       - name: Run Selenium E2E Tests
         run: pytest -v -m e2e

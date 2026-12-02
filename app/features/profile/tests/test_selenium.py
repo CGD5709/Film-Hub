@@ -225,6 +225,7 @@ def test_edit_rejects_a_malformed_orcid_without_touching_the_profile():
         orcid.send_keys("not-an-orcid")
         _submit_when_settled(driver)
 
+        WebDriverWait(driver, 15).until(EC.staleness_of(orcid))
         WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.NAME, "orcid")))
         errors = [element.text.strip() for element in driver.find_elements(By.CSS_SELECTOR, "form span")]
         assert any("ORCID" in error or "orcid" in error.lower() for error in errors), errors

@@ -20,6 +20,8 @@ What it adds on top of the framework helpers:
 
 import os
 
+from selenium import webdriver
+from selenium.webdriver.chrome.options import Options as ChromeOptions
 from splent_framework.environment.host import get_host_for_selenium_testing
 from splent_framework.selenium.common import close_driver
 from splent_framework.selenium.common import initialize_driver as _framework_driver
@@ -34,7 +36,24 @@ if os.getenv("WORKING_DIR", "") == "/workspace/":
     os.environ.setdefault("SELENIUM_TARGET_URL", "http://nginx_web_server_container")
 
 
+def _headless_chrome_driver():
+    """Launch headless Chrome with flags required on CI runners (e.g. ubuntu-24.04)."""
+    options = ChromeOptions()
+    options.add_argument("--headless=new")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-gpu")
+    options.add_argument("--window-size=1920,1080")
+    return webdriver.Chrome(options=options)
+
+
 def initialize_driver(browser: str | None = None):
-    driver = _framework_driver(browser)
+    selected_browser = (browser or os.getenv("SELENIUM_BROWSER", "chrome")).lower()
+    use_headless_ci = (
+        not os.getenv("SELENIUM_GRID_URL")
+        and selected_browser == "chrome"
+        and (os.getenv("CI", "").lower() == "true" or os.getenv("SELENIUM_HEADLESS") == "1")
+    )
+    driver = _headless_chrome_driver() if use_headless_ci else _framework_driver(browser)
     driver.set_window_size(1920, 1080)
     return driver
