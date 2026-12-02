@@ -20,7 +20,7 @@ jobs:
       MARIADB_PASSWORD: uvlhub_password
       MARIADB_HOSTNAME: 127.0.0.1
       MARIADB_PORT: 3306
-      FLASK_ENV: testing
+      FLASK_ENV: development
       PYTHONPATH: .
       SELENIUM_BROWSER: chrome
       SELENIUM_TARGET_URL: http://127.0.0.1:5000
