@@ -130,7 +130,7 @@ Configurar la protección formal de las ramas permanentes `main` y `trunk` media
 
 **Guía paso a paso para `@CGD5709`:**
 1. En GitHub, abrir `Projects` -> `Film-Hub EGC 2026/2027` -> menú `...` -> `Settings` -> `Manage access` -> `Visibility: Public`.
-2. Ir a `Settings` del repositorio `CGD5709/Film-Hub` -> `Rules` -> `Rulesets`:
+2. Ir a `Settings` del repositorio `Egc-FilmHub/Film-Hub` -> `Rules` -> `Rulesets`:
    * **Ruleset 1 (`Protect main`)**: Target branch `main`. Activar `Restrict deletions`, `Block force pushes` y `Require status checks to pass` (añadir los checks tras integrarse T4 y T8).
    * **Ruleset 2 (`Protect trunk`)**: Target branch `trunk`. Activar `Restrict deletions`, `Block force pushes` y `Require status checks to pass` (`Conventional Commits`, `lint`, `pytest`, y tras T4/T8 añadir `CI_branches` y `CI_security`). **No** activar `Require a pull request before merging` porque EGCFlow prohíbe PRs internas; los 4 integrantes deben poder hacer `git push origin trunk` tras revisión por pares.
 3. Comprobar en `Settings -> Collaborators` que los otros 3 miembros tienen rol `Write` (o `Maintain`).
@@ -395,7 +395,7 @@ Crear las plantillas oficiales en `.github/ISSUE_TEMPLATE/` siguiendo la estruct
 ## Detalles Técnicos y Requisitos
 
 * **Plantillas en `.github/ISSUE_TEMPLATE/`:**
-  * Corregir `config.yml` apuntando a `https://github.com/CGD5709/Film-Hub/blob/trunk/docs/gestion_bugs_e_incidencias.md`.
+  * Corregir `config.yml` apuntando a `https://github.com/Egc-FilmHub/Film-Hub/blob/trunk/docs/gestion_bugs_e_incidencias.md`.
   * Crear `work_item.md`, `bug_report.md` y `docs_chore.md` respetando la estructura actual (`Descripción`, `Detalles Técnicos y Requisitos`, `Criterios de Aceptación`).
 * **Archivo `AGENTS.md` en la raíz:**
   * Documentar reglas obligatorias del proyecto: EGCFlow sin PRs internas, prohibición de commits desde web, identidad Git única, regla de arreglar `trunk` inmediatamente si se rompe el build, comandos Docker/Rosemary, Conventional Commits con `(#id)`, cero emojis, uso responsable de IA con criterio humano, arquitectura `app/features/` y coordinación de migraciones Alembic.
