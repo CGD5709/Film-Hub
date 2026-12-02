@@ -1,0 +1,195 @@
+name: CD Docker Hub
+
+on:
+  workflow_run:
+    workflows:
+      - "CI Full"
+    types:
+      - completed
+    branches:
+      - trunk
+      - main
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      custom_tag:
+        description: "Optional extra Docker tag to publish alongside immutable sha-<short>"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-image:
+    name: Build and Publish Immutable Image to Docker Hub
+    runs-on: ubuntu-24.04
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      || github.event_name == 'push'
+      || github.event_name == 'workflow_dispatch'
+    outputs:
+      image_ref: ${{ steps.meta.outputs.image_ref }}
+      primary_tag: ${{ steps.meta.outputs.primary_tag }}
+      target_branch: ${{ steps.meta.outputs.target_branch }}
+      target_sha: ${{ steps.meta.outputs.target_sha }}
+
+    steps:
+      - name: Validate Docker Hub credentials
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
+            echo "ERROR: Missing DOCKERHUB_USERNAME or DOCKERHUB_TOKEN repository secrets."
+            exit 1
+          fi
+
+      - name: Checkout target revision
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Compute immutable image tags
+        id: meta
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          CUSTOM_TAG: ${{ inputs.custom_tag }}
+        run: |
+          USER_LOWER=$(echo "$DOCKERHUB_USERNAME" | tr '[:upper:]' '[:lower:]')
+          IMAGE="docker.io/${USER_LOWER}/film-hub"
+          SHORT_SHA=$(git rev-parse --short=7 HEAD)
+          TARGET_SHA=$(git rev-parse HEAD)
+
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            TARGET_BRANCH="$WORKFLOW_RUN_BRANCH"
+          else
+            TARGET_BRANCH="$GITHUB_REF_NAME"
+          fi
+
+          TAGS=("${IMAGE}:sha-${SHORT_SHA}")
+          PRIMARY_TAG="sha-${SHORT_SHA}"
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAGS+=("${IMAGE}:${GITHUB_REF_NAME}" "${IMAGE}:prod")
+            PRIMARY_TAG="${GITHUB_REF_NAME}"
+          elif [ "$TARGET_BRANCH" = "main" ]; then
+            TAGS+=("${IMAGE}:main-${SHORT_SHA}" "${IMAGE}:prod")
+            PRIMARY_TAG="sha-${SHORT_SHA}"
+          elif [ "$TARGET_BRANCH" = "trunk" ]; then
+            TAGS+=("${IMAGE}:trunk-${SHORT_SHA}" "${IMAGE}:pre")
+            PRIMARY_TAG="trunk-${SHORT_SHA}"
+          fi
+
+          if [ -n "$CUSTOM_TAG" ]; then
+            TAGS+=("${IMAGE}:${CUSTOM_TAG}")
+          fi
+
+          {
+            echo "tags<<EOF"
+            printf '%s\n' "${TAGS[@]}"
+            echo "EOF"
+            echo "primary_tag=${PRIMARY_TAG}"
+            echo "image_ref=${IMAGE}:${PRIMARY_TAG}"
+            echo "target_branch=${TARGET_BRANCH}"
+            echo "target_sha=${TARGET_SHA}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Computed tags:"
+          printf '  - %s\n' "${TAGS[@]}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push Render Docker image
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/images/Dockerfile.render
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Publish artifact summary
+        run: |
+          {
+            echo "### Immutable Docker Hub Artifact Published"
+            echo ""
+            echo "- **Primary immutable reference:** \`${{ steps.meta.outputs.image_ref }}\`"
+            echo "- **Target branch/ref:** \`${{ steps.meta.outputs.target_branch }}\`"
+            echo "- **Commit SHA:** \`${{ steps.meta.outputs.target_sha }}\`"
+            echo "- **Image digest:** \`${{ steps.build.outputs.digest }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-pre:
+    name: Deploy Immutable Image to Render PRE
+    needs: publish-image
+    runs-on: ubuntu-24.04
+    if: needs.publish-image.outputs.target_branch == 'trunk'
+
+    steps:
+      - name: Trigger Render PRE Deploy Hook
+        id: pre_deploy
+        env:
+          RENDER_PRE_DEPLOY_HOOK_URL: ${{ secrets.RENDER_PRE_DEPLOY_HOOK_URL }}
+          IMAGE_REF: ${{ needs.publish-image.outputs.image_ref }}
+        run: |
+          if [ -z "$RENDER_PRE_DEPLOY_HOOK_URL" ]; then
+            echo "NOTICE: RENDER_PRE_DEPLOY_HOOK_URL is not configured yet; skipping automatic PRE deploy until #17 (T6) is provisioned."
+            echo "triggered=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ENCODED_IMG=$(python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=''))" "$IMAGE_REF")
+          if [[ "$RENDER_PRE_DEPLOY_HOOK_URL" == *"?"* ]]; then
+            DEPLOY_URL="${RENDER_PRE_DEPLOY_HOOK_URL}&imgURL=${ENCODED_IMG}"
+          else
+            DEPLOY_URL="${RENDER_PRE_DEPLOY_HOOK_URL}?imgURL=${ENCODED_IMG}"
+          fi
+
+          curl -fsSL -X POST "$DEPLOY_URL"
+          echo "triggered=true" >> "$GITHUB_OUTPUT"
+          echo "Triggered Render PRE deploy with immutable image: ${IMAGE_REF}"
+
+      - name: Post-deploy smoke test (PRE /health)
+        if: steps.pre_deploy.outputs.triggered == 'true'
+        env:
+          RENDER_PRE_URL: ${{ vars.RENDER_PRE_URL }}
+        run: |
+          if [ -z "$RENDER_PRE_URL" ]; then
+            echo "WARNING: RENDER_PRE_URL variable is not configured; skipping /health smoke test."
+            exit 0
+          fi
+
+          HEALTH_URL="${RENDER_PRE_URL%/}/health"
+          echo "Running smoke test against ${HEALTH_URL}..."
+          sleep 15
+
+          for attempt in $(seq 1 24); do
+            BODY=$(curl -sS --max-time 10 -w "\n%{http_code}" "$HEALTH_URL" || true)
+            CODE=$(echo "$BODY" | tail -n1)
+            JSON=$(echo "$BODY" | sed '$d')
+            if [ "$CODE" = "200" ] && echo "$JSON" | python3 -c "import json, sys; d = json.load(sys.stdin); sys.exit(0 if d.get('status') == 'ok' and d.get('database') == 'ok' else 1)" 2>/dev/null; then
+              echo "Smoke test PASSED on attempt ${attempt}: HTTP 200 (${JSON})"
+              exit 0
+            fi
+            echo "Attempt ${attempt}/24 not ready yet (HTTP ${CODE}); retrying in 15s..."
+            sleep 15
+          done
+
+          echo "ERROR: Render PRE /health smoke test failed after 24 attempts."
+          exit 1
