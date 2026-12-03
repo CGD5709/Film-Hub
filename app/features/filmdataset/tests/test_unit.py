@@ -1,5 +1,7 @@
 """Pure unit tests for the filmdataset feature (CSV validation & movie metrics)."""
 
+from datetime import datetime, timezone
+
 import pytest
 
 from app.features.dataset.models import DataSet
@@ -71,37 +73,165 @@ def test_validator_rejects_column_count_mismatch():
     assert any("Row 2" in err for err in result.errors)
 
 
-def test_validator_rejects_invalid_title_year_and_genre():
-    long_title = "A" * 256
-    csv_text = (
-        "title,year,genre\n"
-        ",2010,Action\n"
-        f"{long_title},2010,Action\n"
-        "Old Film,1800,Drama\n"
-        "Future Film,2099,Drama\n"
-        "Bad Year,notanint,Drama\n"
-        "No Genre,2020,\n"
-    )
+@pytest.mark.parametrize(
+    ("title", "year", "genre", "expected_error"),
+    [
+        ("", "2010", "Action", "'title' cannot be empty"),
+        ("Bad Year", "notanint", "Drama", "'year' must be a valid integer"),
+        ("No Genre", "2020", "", "'genre' cannot be empty"),
+    ],
+    ids=[
+        "empty_title",
+        "year_non_integer",
+        "empty_genre",
+    ],
+)
+def test_validator_rejects_invalid_title_year_and_genre(title, year, genre, expected_error):
+    csv_text = f"title,year,genre\n{title},{year},{genre}\n"
     result = FilmCSVValidator().validate_content(csv_text)
 
     assert result.is_valid is False
-    assert len(result.errors) == 6
+    assert len(result.errors) == 1
+    assert expected_error in result.errors[0]
 
 
-def test_validator_rejects_invalid_rating_and_duration():
+@pytest.mark.parametrize(
+    ("field", "value", "expected_valid", "expected_error"),
+    [
+        ("year", "1887", False, "'year' must be between 1888 and"),
+        ("year", "1888", True, None),
+        ("year", str(datetime.now(timezone.utc).year + 2), True, None),
+        ("year", str(datetime.now(timezone.utc).year + 3), False, "'year' must be between 1888 and"),
+        ("rating", "-0.1", False, "'rating' must be between 0.0 and 10.0"),
+        ("rating", "0.0", True, None),
+        ("rating", "10.0", True, None),
+        ("rating", "10.1", False, "'rating' must be between 0.0 and 10.0"),
+        ("duration", "0", False, "'duration' must be between 1 and 1499 minutes"),
+        ("duration", "1", True, None),
+        ("duration", "1499", True, None),
+        ("duration", "1500", False, "'duration' must be between 1 and 1499 minutes"),
+        ("title", "A" * 255, True, None),
+        ("title", "A" * 256, False, "'title' exceeds 255 characters"),
+    ],
+    ids=[
+        "year_below_min",
+        "year_min",
+        "year_max",
+        "year_above_max",
+        "rating_below_min",
+        "rating_min",
+        "rating_max",
+        "rating_above_max",
+        "duration_below_min",
+        "duration_min",
+        "duration_max",
+        "duration_above_max",
+        "title_max_len",
+        "title_above_max_len",
+    ],
+)
+def test_validator_boundary_values(field, value, expected_valid, expected_error):
+    row = {
+        "title": "Valid Film",
+        "year": "2000",
+        "genre": "Drama",
+        "rating": "7.5",
+        "duration": "120",
+    }
+    row[field] = value
     csv_text = (
         "title,year,genre,rating,duration\n"
-        "Too High,2020,Drama,11.5,100\n"
-        "Negative Rating,2020,Drama,-0.5,100\n"
-        "Bad Rating,2020,Drama,abc,100\n"
-        "Zero Duration,2020,Drama,7.5,0\n"
-        "Huge Duration,2020,Drama,7.5,1600\n"
-        "Bad Duration,2020,Drama,7.5,long\n"
+        f"{row['title']},{row['year']},{row['genre']},{row['rating']},{row['duration']}\n"
     )
+
+    result = FilmCSVValidator().validate_content(csv_text)
+
+    assert result.is_valid is expected_valid
+    if expected_valid:
+        assert result.errors == []
+        assert len(result.rows) == 1
+    else:
+        assert len(result.errors) == 1
+        assert expected_error in result.errors[0]
+
+
+@pytest.mark.parametrize(
+    ("header_style", "rating_col", "duration_col", "genre_style"),
+    [
+        ("lower", "rating", "duration", "single"),
+        ("lower", "vote_average", "runtime", "comma"),
+        ("lower", None, None, "pipe"),
+        ("upper_bom", "rating", "runtime", "pipe"),
+        ("upper_bom", "vote_average", None, "single"),
+        ("upper_bom", None, "duration", "comma"),
+        ("lower", "rating", None, "comma"),
+        ("upper_bom", "vote_average", "duration", "pipe"),
+        ("lower", None, "runtime", "single"),
+    ],
+)
+def test_validator_and_metrics_pairwise_combinations(tmp_path, header_style, rating_col, duration_col, genre_style):
+    headers = ["title", "year", "genre"]
+    row_values = ["Pairwise Film", "2020"]
+
+    if genre_style == "single":
+        row_values.append("Drama")
+        expected_primary_genre = "Drama"
+    elif genre_style == "comma":
+        row_values.append('"Action, Comedy"')
+        expected_primary_genre = "Action"
+    else:
+        row_values.append("Thriller|Mystery")
+        expected_primary_genre = "Thriller"
+
+    if rating_col is not None:
+        headers.append(rating_col)
+        row_values.append("8.4")
+    if duration_col is not None:
+        headers.append(duration_col)
+        row_values.append("110")
+
+    header_line = ",".join(f" {h.upper()} " for h in headers) if header_style == "upper_bom" else ",".join(headers)
+    if header_style == "upper_bom":
+        csv_file = tmp_path / "pairwise.csv"
+        csv_file.write_bytes(f"\ufeff{header_line}\n{','.join(row_values)}\n".encode("utf-8"))
+        result = FilmCSVValidator().validate_file(str(csv_file))
+    else:
+        csv_text = f"{header_line}\n{','.join(row_values)}\n"
+        result = FilmCSVValidator().validate_content(csv_text)
+    assert result.is_valid is True
+    assert result.headers == headers
+    assert len(result.rows) == 1
+
+    metrics = FilmMetricsService.compute(result.rows)
+    assert metrics["total_movies"] == 1
+    assert metrics["min_year"] == 2020
+    assert metrics["max_year"] == 2020
+    assert metrics["primary_genre"] == expected_primary_genre
+    assert metrics["avg_rating"] == (8.4 if rating_col is not None else None)
+
+
+@pytest.mark.parametrize(
+    ("column", "value", "expected_error"),
+    [
+        ("rating", "abc", "'rating' must be a valid number"),
+        ("vote_average", "abc", "'vote_average' must be a valid number"),
+        ("duration", "long", "'duration' must be a valid integer"),
+        ("runtime", "long", "'runtime' must be a valid integer"),
+    ],
+    ids=[
+        "rating_non_numeric",
+        "vote_average_non_numeric",
+        "duration_non_integer",
+        "runtime_non_integer",
+    ],
+)
+def test_validator_rejects_invalid_rating_and_duration(column, value, expected_error):
+    csv_text = f"title,year,genre,{column}\nSample Film,2020,Drama,{value}\n"
     result = FilmCSVValidator().validate_content(csv_text)
 
     assert result.is_valid is False
-    assert len(result.errors) == 6
+    assert len(result.errors) == 1
+    assert expected_error in result.errors[0]
 
 
 def test_validator_handles_missing_file_and_invalid_utf8(tmp_path):
