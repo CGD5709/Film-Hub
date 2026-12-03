@@ -1,5 +1,5 @@
 {
-  "name": "UVLHub Dev",
+  "name": "Film-Hub Dev",
   "dockerComposeFile": "../docker/docker-compose.dev.yml",
   "service": "web",
   "workspaceFolder": "/workspace",

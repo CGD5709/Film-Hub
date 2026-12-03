@@ -65,7 +65,13 @@ class DatasetBehavior(TaskSet):
             return
 
         dataset_ids = [item["dataset_id"] for item in items if item.get("dataset_id")]
-        dois = [item["doi"].split("/doi/", 1)[1] for item in items if "/doi/" in (item.get("doi") or "")]
+        dois = []
+        for item in items:
+            raw_doi = item.get("doi") or ""
+            if "/doi/" in raw_doi:
+                doi_part = raw_doi.split("/doi/", 1)[1].strip("/")
+                if doi_part and doi_part.lower() != "none":
+                    dois.append(doi_part)
 
         if dataset_ids:
             self.dataset_ids = dataset_ids
@@ -78,6 +84,20 @@ class DatasetBehavior(TaskSet):
         response = self.client.get(f"/doi/{doi}/", name="/doi/[doi]/")
         if response.status_code != 200:
             print(f"Dataset DOI page failed: {response.status_code}")
+
+    @task(4)
+    def view_dataset_badge(self):
+        doi = random.choice(self.dois).strip("/")
+        url = f"/doi/{doi}/badge.svg"
+        with self.client.get(url, name="/doi/[doi]/badge.svg", catch_response=True) as response:
+            content_type = response.headers.get("Content-Type", "")
+            if response.status_code != 200:
+                response.failure(f"Unexpected status {response.status_code} on {url}")
+                return
+            if "image/svg+xml" not in content_type or "<svg" not in response.text:
+                response.failure(f"Invalid SVG badge response ({content_type})")
+                return
+            response.success()
 
     @task(4)
     def list_own_datasets(self):
