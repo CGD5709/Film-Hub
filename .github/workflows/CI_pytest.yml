@@ -50,4 +50,23 @@ jobs:
           pip install -e ./rosemary
 
       - name: Run Tests with Coverage
-        run: pytest -m "not e2e" --cov=app --cov-report=term-missing --cov-fail-under=80
+        shell: bash
+        run: |
+          set -o pipefail
+          pytest -m "not e2e" --cov=app --cov-report=term-missing --cov-fail-under=80 | tee pytest_coverage.log
+
+      - name: Publish Coverage Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Pytest & Coverage Summary"
+            echo ""
+            if [ -f pytest_coverage.log ]; then
+              echo '```text'
+              grep -E "^TOTAL |passed|failed|error" pytest_coverage.log || tail -n 20 pytest_coverage.log
+              echo '```'
+            else
+              echo "Coverage log was not generated."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
