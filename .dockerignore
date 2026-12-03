@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+venv
+.env
+.env.*
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.coverage
+htmlcov
+uploads
+vagrant
+docs
+*.pptx
+.DS_Store
+node_modules
