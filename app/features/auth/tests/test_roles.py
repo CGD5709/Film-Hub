@@ -3,6 +3,7 @@
 Issue #188: Admin roles (admin, curator, user).
 """
 
+import re
 from unittest.mock import patch
 
 import pytest
@@ -208,6 +209,8 @@ def test_admin_cannot_demote_themselves(test_client, test_app):
     )
     # The response must remain 200 (not 403 Forbidden) and user must remain admin
     assert response.status_code == 200
+    assert b"You cannot remove your own admin role" in response.data
+    assert b"alert-warning" in response.data
 
     with test_app.app_context():
         reloaded = User.query.get(admin_id)
@@ -427,3 +430,100 @@ def test_admin_users_post_error_handling(test_client, test_app):
     )
     assert res_non_numeric.status_code == 200
     assert b"invalid" in res_non_numeric.data.lower()
+
+
+def test_admin_users_csrf_protection_enforced_when_enabled(test_client, test_app):
+    """BUG-01 regression: POST /admin/users rejects missing CSRF token when CSRF is enabled."""
+    with test_app.app_context():
+        admin = User.query.filter_by(email="csrf_admin@example.com").first()
+        if not admin:
+            admin = User(email="csrf_admin@example.com", role="admin")
+            admin.set_password("pass1234")
+            db.session.add(admin)
+
+        target = User.query.filter_by(email="csrf_target@example.com").first()
+        if not target:
+            target = User(email="csrf_target@example.com", role="user")
+            target.set_password("pass1234")
+            db.session.add(target)
+        else:
+            target.role = "user"
+        db.session.commit()
+        target_id = target.id
+
+    test_client.post("/login", data={"email": "csrf_admin@example.com", "password": "pass1234"})
+
+    previous_csrf = test_app.config.get("WTF_CSRF_ENABLED", False)
+    test_app.config["WTF_CSRF_ENABLED"] = True
+    try:
+        get_res = test_client.get("/admin/users")
+        assert get_res.status_code == 200
+        html = get_res.get_data(as_text=True)
+        assert 'name="csrf_token"' in html
+
+        no_csrf_res = test_client.post(
+            "/admin/users",
+            data={"user_id": target_id, "role": "curator"},
+            follow_redirects=True,
+        )
+        assert no_csrf_res.status_code == 200
+        assert b"Invalid form submission or role" in no_csrf_res.data
+
+        with test_app.app_context():
+            unchanged = User.query.get(target_id)
+            assert unchanged.role == "user"
+
+        match = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', html)
+        assert match is not None
+        csrf_token = match.group(1)
+
+        valid_res = test_client.post(
+            "/admin/users",
+            data={"csrf_token": csrf_token, "user_id": target_id, "role": "curator"},
+            follow_redirects=True,
+        )
+        assert valid_res.status_code == 200
+        assert b"updated to curator" in valid_res.data
+
+        with test_app.app_context():
+            updated = User.query.get(target_id)
+            assert updated.role == "curator"
+    finally:
+        test_app.config["WTF_CSRF_ENABLED"] = previous_csrf
+
+
+def test_admin_users_html_has_single_user_id_input_per_form(test_client, test_app):
+    """BUG-03 HTML regression: each form on /admin/users renders exactly one user_id and one csrf_token."""
+    with test_app.app_context():
+        admin = User.query.filter_by(email="html_admin@example.com").first()
+        if not admin:
+            admin = User(email="html_admin@example.com", role="admin")
+            admin.set_password("pass1234")
+            db.session.add(admin)
+
+        other = User.query.filter_by(email="html_other@example.com").first()
+        if not other:
+            other = User(email="html_other@example.com", role="user")
+            other.set_password("pass1234")
+            db.session.add(other)
+        db.session.commit()
+
+    test_client.post("/login", data={"email": "html_admin@example.com", "password": "pass1234"})
+
+    previous_csrf = test_app.config.get("WTF_CSRF_ENABLED", False)
+    test_app.config["WTF_CSRF_ENABLED"] = True
+    try:
+        response = test_client.get("/admin/users")
+        assert response.status_code == 200
+        html = response.get_data(as_text=True)
+
+        forms = re.findall(r'<form[^>]*action="/admin/users"[^>]*>.*?</form>', html, flags=re.DOTALL)
+        assert len(forms) >= 1
+
+        for form_html in forms:
+            user_id_inputs = re.findall(r'<input[^>]*name="user_id"[^>]*value="(\d+)"', form_html)
+            assert len(user_id_inputs) == 1
+            assert len(re.findall(r'name="user_id"', form_html)) == 1
+            assert len(re.findall(r'name="csrf_token"', form_html)) == 1
+    finally:
+        test_app.config["WTF_CSRF_ENABLED"] = previous_csrf
