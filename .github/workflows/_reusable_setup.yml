@@ -31,6 +31,8 @@ jobs:
 
       - name: Verify runtime environment
         shell: bash
+        env:
+          PYTHONPATH: .
         run: |
           python --version
           flask --version
