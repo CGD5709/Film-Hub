@@ -66,7 +66,7 @@ def test_cd_release_workflow_configures_sbom_licenses_and_semver_release():
     release = _load_yaml(".github/workflows/CD_release.yml")
     triggers = _triggers(release)
     assert "workflow_dispatch" in triggers
-    assert "v[0-9]+.[0-9]+.[0-9]+" in triggers["push"]["tags"]
+    assert "v*.*.*" in triggers["push"]["tags"]
     assert release["permissions"]["contents"] == "write"
 
     steps = release["jobs"]["release-and-sbom"]["steps"]
@@ -74,6 +74,7 @@ def test_cd_release_workflow_configures_sbom_licenses_and_semver_release():
     run_text = "\n".join(step.get("run", "") for step in steps)
 
     assert any(u.startswith("anchore/sbom-action") for u in uses_list)
+    assert r"^v[0-9]+\.[0-9]+\.[0-9]+$" in run_text
     assert "pip-licenses" in run_text
     assert "licenses.md" in run_text
     assert any(u.startswith("actions/upload-artifact") for u in uses_list)
