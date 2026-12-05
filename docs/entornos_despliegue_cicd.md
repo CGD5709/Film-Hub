@@ -82,12 +82,17 @@ Como somos un equipo de estudiantes sin presupuesto para alquilar servidores VPS
      * `FLASK_ENV=production`
      * `FLASK_APP_NAME="Film-Hub (Staging)"`
      * `SECRET_KEY` (clave aleatoria segura)
-     * `DOMAIN` (dominio asignado por Render PRE, sin esquema ni barra final)
+     * `DOMAIN=film-hub-pre.onrender.com` (dominio asignado por Render PRE, sin esquema ni barra final)
      * `MARIADB_HOSTNAME`, `MARIADB_PORT`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD` (credenciales de la BD MariaDB PRE)
-     * `ZENODO_API_URL=https://<tu-servicio-pre>.onrender.com/fakenodo/api/deposit/depositions`
+     * `ZENODO_API_URL=https://film-hub-pre.onrender.com/fakenodo/api/deposit/depositions`
    * **Integración con imagen inmutable (`CD_dockerhub.yml`, `#25`):** una vez configurado el servicio PRE en Render, el secreto de repositorio `RENDER_PRE_DEPLOY_HOOK_URL` y la variable de repositorio `RENDER_PRE_URL` permiten disparar automáticamente el despliegue de la imagen `:trunk-<short_sha>` y ejecutar el *smoke test* sobre `/health`.
    * **Inicialización de usuario administrador en PRE:** tras el primer registro de cuenta en la web o ejecución de consola/shell sobre el servicio, promover el usuario administrador con `rosemary user:promote <email>`.
-   * **Estado de aprovisionamiento PRE (`#17` / `T6`):** configuración del contenedor (`render_entrypoint.sh` con `${PORT:-80}`, `fakenodo` en `features_prod`) y pruebas unitarias verificadas en repositorio/CI; pendiente de completar el alta del servicio en Render.com y la BD en `filess.io` e incorporar aquí la URL pública definitiva de PRE.
+   * **Estado de aprovisionamiento PRE (`#17` / `T6`):**
+     * **URL pública operativa:** `https://film-hub-pre.onrender.com` (servicio web `film-hub-pre` en Render.com, región Frankfurt, plan gratuito).
+     * **Base de datos:** instancia MariaDB PRE independiente en `filess.io` (región Düsseldorf).
+     * **Automatización en GitHub Actions:** secreto `RENDER_PRE_DEPLOY_HOOK_URL` y variable `RENDER_PRE_URL` configurados en el repositorio.
+     * **Verificación en vivo (`05/12/2026`):** migraciones aplicadas y respuestas HTTP verificadas (`GET /` -> `200`, `GET /filmdataset` -> `200`, `GET /admin/users` -> `302`, `GET /fakenodo/api/deposit/depositions` -> `200`).
+     * **Nota operativa:** desplegado inicialmente desde `ci/verify-render-pre-prod` durante la revisión pre-merge y apuntando a `trunk` tras su integración.
    * Nos sirve para que QA, Frontend y PM realicen pruebas de aceptación manuales, comprueben migraciones de base de datos en un contenedor real y validen la integración de los Work Items antes de cada seguimiento oficial.
 2. **Validación local del contenedor de producción (respaldo ante límites del plan gratuito)**:
    * Si en algún momento las cuotas del plan gratuito (límite de horas o de bases de datos gratuitas) impiden mantener activa la instancia *staging* en la nube, el responsable de DevOps valida localmente la imagen construida con `Dockerfile.render` apuntando a una MariaDB local limpia antes de autorizar el paso a `main`.
