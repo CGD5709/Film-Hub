@@ -1,0 +1,90 @@
+name: CD Release and SBOM
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-and-sbom:
+    name: Generate SBOM, License Report and GitHub Release
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Verify SemVer immutability
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ERROR: Tag '$TAG' does not follow SemVer vX.Y.Z."
+            exit 1
+          fi
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "ERROR: GitHub Release for '$TAG' already exists. Tags are immutable; bump version instead."
+            exit 1
+          fi
+
+      - name: Generate SBOM (Syft)
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+
+      - name: Set up Python environment
+        uses: ./.github/actions/setup-python-env
+        with:
+          python-version: '3.13'
+          install-rosemary: 'false'
+
+      - name: Generate dependency license report
+        shell: bash
+        run: |
+          pip install pip-licenses
+          pip-licenses --format=markdown --with-urls --output-file=licenses.md
+
+      - name: Upload immutable SBOM and license artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-sbom-and-licenses-${{ github.ref_name }}
+          path: |
+            sbom.spdx.json
+            licenses.md
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            sbom.spdx.json
+            licenses.md
+
+      - name: Publish Release Summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "### Release & SBOM Summary"
+            echo ""
+            echo "- **Ref:** \`${{ github.ref_name }}\`"
+            if [ -f sbom.spdx.json ]; then
+              echo "- **SBOM size (bytes):** $(wc -c < sbom.spdx.json)"
+            fi
+            if [ -f licenses.md ]; then
+              COUNT=$(grep -c '^|' licenses.md || true)
+              echo "- **License table rows:** ${COUNT}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
