@@ -3,20 +3,108 @@ name: CD Deploy to Render
 on:
   workflow_run:
     workflows:
-      - "CI Full"
+      - "CD Docker Hub"
     types:
       - completed
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Immutable Docker Hub tag to deploy or roll back to (default: sha-<short_sha>)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  checks: read
 
 jobs:
-  deploy-render:
-    name: Deploy Film-Hub to Render
+  verify-ci-gate:
+    name: Verify Full CI Gate (Level 1 + Level 2)
     runs-on: ubuntu-24.04
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
       || github.event_name == 'workflow_dispatch'
+    outputs:
+      target_sha: ${{ steps.gate.outputs.target_sha }}
+      short_sha: ${{ steps.gate.outputs.short_sha }}
+
+    steps:
+      - name: Verify all required CI checks passed on target commit
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          TARGET_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          sha = os.environ["TARGET_SHA"]
+          token = os.environ["GH_TOKEN"]
+
+          required_checks = [
+              "Conventional Commits",
+              "lint",
+              "pytest",
+              "Secrets Scan (Gitleaks)",
+              "End-to-End Tests (Selenium)",
+              "Verify Render Docker Image Build",
+          ]
+
+          url = f"https://api.github.com/repos/{repo}/commits/{sha}/check-runs?per_page=100"
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              },
+          )
+
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              data = json.loads(resp.read().decode("utf-8"))
+
+          latest_by_name = {}
+          for run in data.get("check_runs", []):
+              name = run["name"]
+              if name not in latest_by_name or run["id"] > latest_by_name[name]["id"]:
+                  latest_by_name[name] = run
+
+          failed = []
+          print(f"Checking CI gate for commit {sha}:")
+          for check_name in required_checks:
+              run = latest_by_name.get(check_name)
+              if not run:
+                  print(f"  [MISSING] {check_name}")
+                  failed.append(check_name)
+              elif run["status"] != "completed" or run["conclusion"] != "success":
+                  print(f"  [FAILED ] {check_name}: status={run['status']}, conclusion={run['conclusion']}")
+                  failed.append(check_name)
+              else:
+                  print(f"  [OK     ] {check_name}")
+
+          if failed:
+              print(f"ERROR: Deployment blocked. Unsatisfied checks: {', '.join(failed)}")
+              sys.exit(1)
+
+          print("All required Level 1 and Level 2 CI checks passed.")
+          PY
+
+          SHORT_SHA="${TARGET_SHA:0:7}"
+          echo "target_sha=${TARGET_SHA}" >> "$GITHUB_OUTPUT"
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+  deploy-render:
+    name: Deploy Film-Hub to Render
+    needs: verify-ci-gate
+    runs-on: ubuntu-24.04
     environment:
       name: production
 
@@ -24,10 +112,66 @@ jobs:
       - name: Trigger Render Deploy Hook
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          CUSTOM_IMAGE_TAG: ${{ inputs.image_tag }}
+          SHORT_SHA: ${{ needs.verify-ci-gate.outputs.short_sha }}
+          TARGET_SHA: ${{ needs.verify-ci-gate.outputs.target_sha }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
             echo "ERROR: Falta configurar el secreto RENDER_DEPLOY_HOOK_URL en el entorno production."
             exit 1
           fi
-          curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
-          echo "Despliegue en Render lanzado correctamente."
+
+          DEPLOY_TAG="${CUSTOM_IMAGE_TAG:-sha-${SHORT_SHA}}"
+
+          if [ -n "$DOCKERHUB_USERNAME" ]; then
+            USER_LOWER=$(echo "$DOCKERHUB_USERNAME" | tr '[:upper:]' '[:lower:]')
+            IMAGE_REF="docker.io/${USER_LOWER}/film-hub:${DEPLOY_TAG}"
+            ENCODED_IMG=$(python3 -c "import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=''))" "$IMAGE_REF")
+            if [[ "$RENDER_DEPLOY_HOOK_URL" == *"?"* ]]; then
+              DEPLOY_URL="${RENDER_DEPLOY_HOOK_URL}&imgURL=${ENCODED_IMG}"
+            else
+              DEPLOY_URL="${RENDER_DEPLOY_HOOK_URL}?imgURL=${ENCODED_IMG}"
+            fi
+            curl -fsSL -X POST "$DEPLOY_URL"
+            echo "Despliegue en Render PROD lanzado con imagen inmutable: ${IMAGE_REF}"
+          else
+            IMAGE_REF="(default configured image)"
+            curl -fsSL -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "Despliegue en Render PROD lanzado correctamente."
+          fi
+
+          {
+            echo "### Render PROD Deployment Triggered"
+            echo ""
+            echo "- **Commit SHA:** \`${TARGET_SHA}\`"
+            echo "- **Image reference:** \`${IMAGE_REF}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post-deploy smoke test (PROD /health)
+        env:
+          RENDER_PROD_URL: ${{ vars.RENDER_PROD_URL }}
+        run: |
+          if [ -z "$RENDER_PROD_URL" ]; then
+            echo "WARNING: RENDER_PROD_URL variable is not configured in environment 'production'; skipping /health smoke test."
+            exit 0
+          fi
+
+          HEALTH_URL="${RENDER_PROD_URL%/}/health"
+          echo "Running smoke test against ${HEALTH_URL}..."
+          sleep 15
+
+          for attempt in $(seq 1 24); do
+            BODY=$(curl -sS --max-time 10 -w "\n%{http_code}" "$HEALTH_URL" || true)
+            CODE=$(echo "$BODY" | tail -n1)
+            JSON=$(echo "$BODY" | sed '$d')
+            if [ "$CODE" = "200" ] && echo "$JSON" | python3 -c "import json, sys; d = json.load(sys.stdin); sys.exit(0 if d.get('status') == 'ok' and d.get('database') == 'ok' else 1)" 2>/dev/null; then
+              echo "Smoke test PASSED on attempt ${attempt}: HTTP 200 (${JSON})"
+              exit 0
+            fi
+            echo "Attempt ${attempt}/24 not ready yet (HTTP ${CODE}); retrying in 15s..."
+            sleep 15
+          done
+
+          echo "ERROR: Render PROD /health smoke test failed after 24 attempts."
+          exit 1

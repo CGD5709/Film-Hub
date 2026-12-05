@@ -1,7 +1,9 @@
 import logging
 
-from flask import render_template
+from flask import jsonify, render_template
+from sqlalchemy import text
 
+from app import db
 from app.features.dataset.services import DataSetService
 from app.features.featuremodel.services import FeatureModelService
 from app.features.public import public_bp
@@ -25,3 +27,14 @@ def index():
         total_dataset_views=dataset_service.total_dataset_views(),
         total_feature_model_views=feature_model_service.total_feature_model_views(),
     )
+
+
+@public_bp.route("/health", methods=["GET"])
+def health():
+    """Health check endpoint verifying application and database connectivity."""
+    try:
+        db.session.execute(text("SELECT 1"))
+        return jsonify({"status": "ok", "database": "ok"}), 200
+    except Exception:
+        logger.exception("Health check failed: database unavailable")
+        return jsonify({"status": "error", "database": "unavailable"}), 503
