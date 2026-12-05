@@ -1,0 +1,41 @@
+name: Reusable Python Setup
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: Python version to set up
+        required: false
+        default: '3.13'
+        type: string
+      install-rosemary:
+        description: Install rosemary CLI in editable mode
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  setup-python:
+    name: Setup Python and Dependencies
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python environment
+        uses: ./.github/actions/setup-python-env
+        with:
+          python-version: ${{ inputs.python-version }}
+          install-rosemary: ${{ inputs.install-rosemary && 'true' || 'false' }}
+
+      - name: Verify runtime environment
+        shell: bash
+        env:
+          PYTHONPATH: .
+        run: |
+          python --version
+          flask --version
+          if [ "${{ inputs.install-rosemary }}" = "true" ]; then
+            rosemary --help > /dev/null
+          fi
