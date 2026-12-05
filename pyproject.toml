@@ -23,12 +23,12 @@ features_dev = [
     "fakenodo",
     "webhook",
 ]
-# webhook is deliberately in BOTH env lists: production needs /webhook/deploy
-# for the CD pipeline (CD_webhook.yml posts there after a green Pytest run),
-# and development/testing need it for its own test suite. The endpoint refuses
-# outright when WEBHOOK_TOKEN is not configured, so enabling it in production
-# does not open an unauthenticated surface.
+# fakenodo and webhook are enabled in production as well: Render PRE/PROD
+# runs a single Gunicorn worker and relies on fakenodo for simulated Zenodo
+# deposits (consistent with docs/entornos_despliegue_cicd.md), while webhook
+# refuses requests whenever WEBHOOK_TOKEN is unset.
 features_prod = [
+    "fakenodo",
     "webhook",
 ]
 
