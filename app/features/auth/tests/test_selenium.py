@@ -43,7 +43,12 @@ def _scroll_and_click(driver, element):
     WebDriverWait(driver, 15).until(lambda d: d.execute_script("return document.readyState") == "complete")
     driver.execute_script("arguments[0].scrollIntoView({block: 'center', behavior: 'instant'});", element)
     WebDriverWait(driver, 15).until(EC.element_to_be_clickable(element))
-    element.click()
+    driver.execute_script(
+        "if (arguments[0].form && typeof arguments[0].form.requestSubmit === 'function') {"
+        " arguments[0].form.requestSubmit(arguments[0]);"
+        "} else { arguments[0].click(); }",
+        element,
+    )
 
 
 def test_login_with_seeded_user_reaches_the_dashboard():
