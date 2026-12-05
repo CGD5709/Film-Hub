@@ -5,7 +5,7 @@
 - **Estado**: Aceptado (validación unánime 4/4)
 - **Fecha**: 05/12/2026
 - **Autor(es)**: Juan Felipe Pardo Carrillo (`@jfpaardoo`)
-- **Revisor(es)**: José Vicente Sánchez Montilla (`@CGD5709`), Luis Lucena Prieto (`@LuisLucena5`), Adrián Muñoz Aradilla (`@adriaradillam`)
+- **Revisor(es)**: Adrián Muñoz Aradilla (`@adriaradillam`) (revisor pre-merge), José Vicente Sánchez Montilla (`@CGD5709`), Luis Lucena Prieto (`@LuisLucena5`)
 - **Issues Asociadas**: `#25`, `#17`, `#20`, `#26`, `#29`
 
 ---
@@ -124,4 +124,4 @@ Se adoptan por consenso del equipo (**Alternativa A1 + Alternativa B1**):
 - **Prompts o alternativas consultadas**: Contraste entre reconstrucción directa en Render, VPS + Watchtower con `webhook`, y publicación inmutable en Docker Hub con parámetro `?imgURL=` y `/health`; evaluación de conservar frente a eliminar `app/features/webhook/` antes del cierre de entregas.
 - **Evidencias y fuentes contrastadas**: Código real en `origin/trunk` (`CD_dockerhub.yml`, `CD_render.yml`, `app/features/public/routes.py`, `app/features/webhook/routes.py`, `pyproject.toml`), acta de reunión del `02/12/2026` (`docs/diario_equipo/acta_reunion_2026_12_02.md`) y material oficial EGC 2026/2027 (Cap. 2, 5.5 y 6.3).
 - **Verificación técnica realizada por el equipo**: Comprobación de coherencia exacta de nombres de jobs, checks requeridos, rutas (`/health`, `/webhook/deploy`), etiquetas Docker y validez de enlaces Markdown sin emojis.
-- **Decisión humana final**: **Aceptado** tras revisión del equipo y aprobación pre-merge de `@CGD5709` en la issue `#29`.
+- **Decisión humana final**: **Aceptado** tras revisión del equipo y aprobación pre-merge de `@adriaradillam` en la issue `#29`.
