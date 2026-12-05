@@ -28,7 +28,7 @@ Para reducir errores antes de exponer cambios a usuarios reales (o al profesorad
 | **Infraestructura** | Docker Compose en el portátil de cada integrante (o Dev Container) | Runners efímeros `ubuntu-24.04` en GitHub Actions | Servicio web gratuito en Render.com (o comprobación local de `Dockerfile.render`) | Servicio web PaaS en **Render.com** (plan gratuito) |
 | **Rama asociada** | Ramas de tarea (`feature/*`, `bugfix/*`, `chore/*`, `docs/*`) | Todas las ramas (Nivel 1) y rama de integración / `main` (Nivel 2) | Rama de integración (`trunk`) | Rama `main` (estados estables y etiquetados) |
 | **`FLASK_ENV`** | `development` | `testing` | `production` | `production` |
-| **Servidor web** | Flask dev server (`--reload --debug`, puerto `5000`) tras Nginx (`80`) | Cliente de pruebas Flask / servidor temporal en Selenium | Gunicorn (`0.0.0.0:80`) vía `render_entrypoint.sh` | Gunicorn (`0.0.0.0:80`) vía `render_entrypoint.sh` |
+| **Servidor web** | Flask dev server (`--reload --debug`, puerto `5000`) tras Nginx (`80`) | Cliente de pruebas Flask / servidor temporal en Selenium | Gunicorn (`0.0.0.0:${PORT:-80}`) vía `render_entrypoint.sh` | Gunicorn (`0.0.0.0:${PORT:-80}`) vía `render_entrypoint.sh` |
 | **Base de datos** | MariaDB 12.0.2 en contenedor (`uvlhubdb` + `uvlhubdb_test`) | Contenedor de servicio `mariadb:12.0.2` (`uvlhubdb_test`) efímero | MariaDB externa independiente de producción (plan gratuito en `filess.io`) | MariaDB externa en `filess.io` con datos estables |
 | **Servicio Zenodo** | `fakenodo` en local | `fakenodo` / dobles de prueba | `fakenodo` | `fakenodo` (o Zenodo Sandbox si se requiere validar integración real) |
 | **Activación** | Manual por cada desarrollador | Automática con cada `git push` | Automática / bajo demanda tras integrar cambios en `trunk` | **Entrega Continua**: aprobación manual en GitHub (`CD_render.yml`) |
@@ -76,8 +76,18 @@ El objetivo de preproducción es validar los cambios integrados en condiciones *
 Como somos un equipo de estudiantes sin presupuesto para alquilar servidores VPS ni infraestructuras dedicadas, adoptamos una solución pragmática con dos mecanismos complementarios:
 
 1. **Instancia de *Staging* en Render.com (opción principal en nube)**:
-   * Un servicio web independiente en Render.com (plan gratuito) apuntando a la rama de integración (`trunk`) y construido con el **mismo** `docker/images/Dockerfile.render` y el **mismo** `docker/entrypoints/render_entrypoint.sh` que producción.
-   * Utiliza `FLASK_ENV=production` y Gunicorn (exactamente igual que producción), pero con `FLASK_APP_NAME="Film-Hub (Staging)"` y conectado a una **base de datos MariaDB independiente** (en `filess.io`) con datos de prueba para no contaminar nunca la base de datos de producción.
+   * Un servicio web independiente en Render.com (plan gratuito) apuntando a la rama de integración (`trunk`) y construido con el **mismo** `docker/images/Dockerfile.render` y el **mismo** `docker/entrypoints/render_entrypoint.sh` que producción (escuchando en el puerto dinámico `${PORT:-80}` inyectado por Render).
+   * Utiliza `FLASK_ENV=production`, Gunicorn en una única instancia y el módulo `fakenodo` habilitado en `features_prod` (`pyproject.toml`) para que los depósitos simulados funcionen sin depender de Zenodo externo, conectado a una **base de datos MariaDB PRE independiente** (en `filess.io`) para no contaminar la base de datos de producción.
+   * **Variables de entorno obligatorias en Render PRE:**
+     * `FLASK_ENV=production`
+     * `FLASK_APP_NAME="Film-Hub (Staging)"`
+     * `SECRET_KEY` (clave aleatoria segura)
+     * `DOMAIN` (dominio asignado por Render PRE, sin esquema ni barra final)
+     * `MARIADB_HOSTNAME`, `MARIADB_PORT`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD` (credenciales de la BD MariaDB PRE)
+     * `ZENODO_API_URL=https://<tu-servicio-pre>.onrender.com/fakenodo/api/deposit/depositions`
+   * **Integración con imagen inmutable (`CD_dockerhub.yml`, `#25`):** una vez configurado el servicio PRE en Render, el secreto de repositorio `RENDER_PRE_DEPLOY_HOOK_URL` y la variable de repositorio `RENDER_PRE_URL` permiten disparar automáticamente el despliegue de la imagen `:trunk-<short_sha>` y ejecutar el *smoke test* sobre `/health`.
+   * **Inicialización de usuario administrador en PRE:** tras el primer registro de cuenta en la web o ejecución de consola/shell sobre el servicio, promover el usuario administrador con `rosemary user:promote <email>`.
+   * **Estado de aprovisionamiento PRE (`#17` / `T6`):** configuración del contenedor (`render_entrypoint.sh` con `${PORT:-80}`, `fakenodo` en `features_prod`) y pruebas unitarias verificadas en repositorio/CI; pendiente de completar el alta del servicio en Render.com y la BD en `filess.io` e incorporar aquí la URL pública definitiva de PRE.
    * Nos sirve para que QA, Frontend y PM realicen pruebas de aceptación manuales, comprueben migraciones de base de datos en un contenedor real y validen la integración de los Work Items antes de cada seguimiento oficial.
 2. **Validación local del contenedor de producción (respaldo ante límites del plan gratuito)**:
    * Si en algún momento las cuotas del plan gratuito (límite de horas o de bases de datos gratuitas) impiden mantener activa la instancia *staging* en la nube, el responsable de DevOps valida localmente la imagen construida con `Dockerfile.render` apuntando a una MariaDB local limpia antes de autorizar el paso a `main`.
@@ -93,7 +103,7 @@ Es el entorno accesible públicamente donde se ejecuta la versión estable de **
   * Elegimos Render frente a administrar un servidor VPS propio (con Nginx, certificados TLS, Watchtower y webhooks manuales) porque evita mantener máquinas configuradas a mano difíciles de reproducir (*servidores copo de nieve*), gestiona HTTPS automáticamente y el repositorio ya incluye `Dockerfile.render` y `render_entrypoint.sh` preparados para ello.
 * **Empaquetado reproducible (imagen Docker multi-etapa)**:
   * `docker/images/Dockerfile.render` construye la imagen en dos etapas sobre `python:3.13-slim`: una etapa `builder` que compila las dependencias necesarias dentro de un entorno virtual `/opt/venv` y una etapa final ligera que solo incluye el runtime, `mariadb-client`, el código de `app/`, `migrations/`, `pyproject.toml` y los scripts de arranque.
-  * Al arrancar el contenedor, `render_entrypoint.sh` espera a la disponibilidad de MariaDB (`scripts/wait-for-db.sh`), aplica las migraciones pendientes con `flask db upgrade` y lanza la aplicación con **Gunicorn** en el puerto `80`.
+  * Al arrancar el contenedor, `render_entrypoint.sh` espera a la disponibilidad de MariaDB (`scripts/wait-for-db.sh`), aplica las migraciones pendientes con `flask db upgrade` y lanza la aplicación con **Gunicorn** en el puerto dinámico `${PORT:-80}` (exponiendo `80` por defecto en `Dockerfile.render`).
 * **Base de datos externa**:
   * MariaDB alojada en un proveedor gestionado con capa gratuita (como **filess.io**), conectada mediante variables de entorno (`MARIADB_HOSTNAME`, `MARIADB_PORT`, `MARIADB_DATABASE`, `MARIADB_USER`, `MARIADB_PASSWORD`). El arranque de la aplicación (`app/__init__.py`) respeta explícitamente puertos personalizados mediante `MARIADB_PORT`.
 * **Limitaciones conocidas y asumidas**:
